@@ -93,7 +93,6 @@ services:
       AUTH_SETUP_TENANT_NAME: Acme
       AGENT_PI_SECRET: dev-only-agent-pi-service-secret-change-me
       AGENT_TI_SECRET: dev-only-agent-ti-service-secret-change-me
-      AGENT_TI_PROPERTY_SECRET: dev-only-agent-ti-property-service-secret-change-me
       T10_COLLAB_SECRET: dev-only-t10-collab-service-secret-change-me
       T10_KNOWLEDGE_SECRET: dev-only-t10-knowledge-service-secret-change-me
       AI_GATEWAY_SECRET: dev-only-ai-gateway-service-secret-change-me
@@ -371,9 +370,8 @@ services:
       LLM_API_KEY: dev-gateway-api-key
       AUTH_CLIENT_ID: agent-ti
       AUTH_CLIENT_SECRET: dev-only-agent-ti-service-secret-change-me
-      PROPERTY_AUTH_CLIENT_SECRET: dev-only-agent-ti-property-service-secret-change-me
-      GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply,knowledge:read,property:read,property:propose
-      GRANT_AUDIENCES: agent-ti,t10-collab,t10-knowledge,t10-property,ai-gateway-llm
+      GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply,knowledge:read
+      GRANT_AUDIENCES: agent-ti,t10-collab,t10-knowledge,ai-gateway-llm
       COLLAB_MCP_URL: http://t10-collab:8082/mcp
       KNOWLEDGE_MCP_URL: http://t10-knowledge:18050/mcp
       MODULES_MCP_URL: ""

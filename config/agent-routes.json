@@ -33,13 +33,7 @@
    "replicas": {
     "agent-ti-0": "http://agent-ti:18120/agents/ti"
    },
-   "tools_via_gateway": true,
-   "hosts": [
-    {
-     "agent": "property",
-     "audience": "agent-ti-property"
-    }
-   ]
+   "tools_via_gateway": true
   }
  },
  "agents": {
@@ -66,11 +60,6 @@
     ]
    },
    "open": true
-  },
-  "property": {
-   "title": "Property",
-   "open": true,
-   "routes": []
   }
  },
  "default_agent": "assistant"
