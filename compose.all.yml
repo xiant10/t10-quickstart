@@ -383,7 +383,8 @@ services:
       KNOWLEDGE_MCP_URL: http://t10-knowledge:18050/mcp
       MODULES_MCP_URL: ""
       TOOL_GATEWAY_URL: ""
-      CHAT_MODEL_ID: "${FAST_MODEL_ID:-fast}"
+      # The gateway alias smart, as agent-pi uses for its main model.
+      CHAT_MODEL_ID: "${SMART_MODEL_ID:-smart}"
     volumes:
       - agents-volume:/etc/agent-ti/agents:ro
       - agent-ti-data:/data
