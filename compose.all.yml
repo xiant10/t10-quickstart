@@ -182,16 +182,23 @@ services:
 
   ai-gateway-llm:
     restart: unless-stopped
-    image: ghcr.io/xiant10/ai-gateway:sha-6536ef7
-    # The image's own config.yaml. Audit, the debug capture and control's last
+    image: ghcr.io/xiant10/ai-gateway:sha-dfe02fe
+    # The image's own config.llm.yaml. Audit, the debug capture and control's last
     # feed are relative to the working directory, on the gateway-data volume.
     working_dir: /app/data
-    command: ["-config", "/app/config.yaml"]
+    command: ["-config", "/app/config.llm.yaml"]
     environment:
       OPENAI_BASE_URL: "${LLM_BASE_URL:?copy .env.example to .env and set it}"
       OPENAI_API_KEY: "${LLM_API_KEY:?copy .env.example to .env and set it}"
+      # What answers smart and fast: a provider in the image's config.llm.yaml,
+      # openai (LLM_BASE_URL) when unset, and its model.
+      SMART_PROVIDER: "${SMART_PROVIDER:-}"
       SMART_MODEL_NAME: "${SMART_MODEL_NAME:-gpt-4o}"
+      FAST_PROVIDER: "${FAST_PROVIDER:-}"
       FAST_MODEL_NAME: "${FAST_MODEL_NAME:-gpt-4o-mini}"
+      # The Anthropic-compatible vendor, for SMART_PROVIDER=vendor-anthropic.
+      VENDOR_ANTHROPIC_BASE_URL: "${VENDOR_ANTHROPIC_BASE_URL:-}"
+      VENDOR_ANTHROPIC_API_KEY: "${VENDOR_ANTHROPIC_API_KEY:-}"
       GATEWAY_DEFAULT_API_KEY: dev-gateway-api-key
       AGENT_CONTROL_GATEWAY_KEY: dev-agent-control-gateway-key
       AUTH_ISSUER: http://localhost:28081
@@ -220,7 +227,7 @@ services:
 
   ai-gateway-agent:
     restart: unless-stopped
-    image: ghcr.io/xiant10/ai-gateway:sha-6536ef7
+    image: ghcr.io/xiant10/ai-gateway:sha-dfe02fe
     command: ["-config", "/app/config.agent.yaml"]
     environment:
       AGENT_URLS: assistant.quickstart-0=http://agent-pi:9800,ti.agent-ti-0=http://agent-ti:18120/agents/ti
