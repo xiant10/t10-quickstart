@@ -38,7 +38,7 @@
  },
  "agents": {
   "assistant": {
-   "title": "Assistant",
+   "title": "Pi Assistant",
    "open": true,
    "routes": [
     {
