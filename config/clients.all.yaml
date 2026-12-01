@@ -36,6 +36,19 @@ clients:
     secret_sha256: 9563997683bc03b226cf8fff630944ac87aa2dfa0699a2a2025677582821359c
     idle_ttl: 1h
     absolute_ttl: 12h
+  - id: t10-ops-mcp
+    name: t10-ops for coding agents
+    type: public
+    # A coding agent such as Claude Code signs a platform admin in to the
+    # t10-ops add-on's MCP; t10-ops itself checks the platform role.
+    tenant: none
+    # MCP clients listen on an ephemeral loopback port, on either name.
+    redirect_uris:
+      - http://127.0.0.1/callback
+      - http://localhost/callback
+    # Like the console's: an operator tool.
+    idle_ttl: 1h
+    absolute_ttl: 12h
 
 runtimes:
   - name: t10-livekit-agent
@@ -52,6 +65,19 @@ runtimes:
     actions: [agent:use, work:read, work:propose, work:act, work:apply, work:write, work:send, knowledge:read]
     audiences: [agent-ti, t10-collab, t10-knowledge, ai-gateway-tools, ai-gateway-llm]
     tool_audience: ai-gateway-tools
+    model_audience: ai-gateway-llm
+  # The SRE agent, in the optional t10-ops add-on: an agent-ti workload of its
+  # own that platform admins talk to from the console. Its grants are platform
+  # grants, made from a platform admin's own tenantless token with a second
+  # factor from the last 15 minutes, lasting an hour, and they reach only
+  # t10-ops and the model gateway. ops:content lets it read model-call bodies
+  # with a reason; drop it here to stop that. Its account exists only where
+  # setup has AGENT_SRE_SECRET.
+  - name: agent-sre
+    optional: true
+    platform: true
+    actions: [ops:read, ops:content]
+    audiences: [t10-ops, ai-gateway-llm]
     model_audience: ai-gateway-llm
   - name: t10-automations
     optional: true
