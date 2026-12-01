@@ -72,7 +72,7 @@ services:
       retries: 10
 
   seed:
-    image: ghcr.io/xiant10/auth-server:sha-3553fc5
+    image: ghcr.io/xiant10/auth-server:sha-6765ce9
     entrypoint:
       - /bin/sh
       - -c
@@ -106,7 +106,7 @@ services:
 
   auth-server:
     restart: unless-stopped
-    image: ghcr.io/xiant10/auth-server:sha-3553fc5
+    image: ghcr.io/xiant10/auth-server:sha-6765ce9
     environment:
       AUTH_DEV_MODE: "true"
       AUTH_PUBLIC_URL: http://localhost:28081
@@ -134,7 +134,7 @@ services:
 
   t10-agent-control:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-agent-control:sha-f9d1e47
+    image: ghcr.io/xiant10/t10-agent-control:sha-6519da6
     environment:
       AGENT_CONTROL_LISTEN_ADDR: ":8085"
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/agent_control?sslmode=disable
@@ -159,7 +159,7 @@ services:
   # Publishes the first routing configuration. Until one exists, the console's
   # Fleet page warns and the skills feed answers 403. It skips if one is live.
   agent-routes:
-    image: ghcr.io/xiant10/t10-agent-control:sha-f9d1e47
+    image: ghcr.io/xiant10/t10-agent-control:sha-6519da6
     entrypoint:
       - /bin/sh
       - -c
@@ -182,7 +182,7 @@ services:
 
   ai-gateway-llm:
     restart: unless-stopped
-    image: ghcr.io/xiant10/ai-gateway:sha-dfe02fe
+    image: ghcr.io/xiant10/ai-gateway:sha-451cfc3
     # The image's own config.llm.yaml. Audit, the debug capture and control's last
     # feed are relative to the working directory, on the gateway-data volume.
     working_dir: /app/data
@@ -227,7 +227,7 @@ services:
 
   ai-gateway-agent:
     restart: unless-stopped
-    image: ghcr.io/xiant10/ai-gateway:sha-dfe02fe
+    image: ghcr.io/xiant10/ai-gateway:sha-451cfc3
     command: ["-config", "/app/config.agent.yaml"]
     environment:
       AGENT_URLS: assistant.quickstart-0=http://agent-pi:9800,ti.agent-ti-0=http://agent-ti:18120/agents/ti
@@ -250,7 +250,7 @@ services:
 
   t10-automations:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-automations:sha-8d71414
+    image: ghcr.io/xiant10/t10-automations:sha-89da11c
     environment:
       AUTOMATIONS_LISTEN_ADDR: ":18030"
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/automations?sslmode=disable
@@ -272,7 +272,7 @@ services:
 
   t10-collab:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-collab:sha-f78c368
+    image: ghcr.io/xiant10/t10-collab:sha-d63df80
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/collab?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
@@ -292,7 +292,7 @@ services:
 
   t10-knowledge:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-knowledge:sha-d9037aa
+    image: ghcr.io/xiant10/t10-knowledge:sha-6a5c2ab
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/knowledge?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
@@ -313,7 +313,7 @@ services:
 
   agent-pi:
     restart: unless-stopped
-    image: ghcr.io/xiant10/agent-pi:sha-f5900d9
+    image: ghcr.io/xiant10/agent-pi:sha-64bfbd2
     environment:
       PORT: "9800"
       AGENT_CONFIG: /app/apps/assistant/config/agent.json
@@ -355,13 +355,13 @@ services:
         condition: service_healthy
 
   t10-agents:
-    image: ghcr.io/xiant10/t10-agents:sha-4eee0ee
+    image: ghcr.io/xiant10/t10-agents:sha-94f29d6
     volumes:
       - agents-volume:/target
 
   agent-ti:
     restart: unless-stopped
-    image: ghcr.io/xiant10/agent-ti:sha-5216069
+    image: ghcr.io/xiant10/agent-ti:sha-705f81b
     environment:
       DEFAULT_AGENT: ti
       AGENT_INSTANCE_ID: agent-ti-0
@@ -403,7 +403,7 @@ services:
 
   t10-livekit-agent:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-livekit-agent:sha-f7dee11
+    image: ghcr.io/xiant10/t10-livekit-agent:sha-d1063da
     environment:
       LIVEKIT_URL: ws://livekit-server:7880
       LIVEKIT_API_KEY: devkey
@@ -438,7 +438,7 @@ services:
 
   workbench:
     restart: unless-stopped
-    image: ghcr.io/xiant10/workbench:sha-2e76e0f
+    image: ghcr.io/xiant10/workbench:sha-73c08fe
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
       AUTH_PUBLIC_URL: http://localhost:28081
@@ -470,7 +470,7 @@ services:
 
   t10-console:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-console:sha-b3301ff
+    image: ghcr.io/xiant10/t10-console:sha-206dc49
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/console?sslmode=disable
       CONSOLE_LISTEN_ADDR: ":8086"
