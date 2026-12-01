@@ -377,7 +377,7 @@ services:
       LLM_API_KEY: dev-gateway-api-key
       AUTH_CLIENT_ID: agent-ti
       AUTH_CLIENT_SECRET: dev-only-agent-ti-service-secret-change-me
-      GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply,knowledge:read
+      GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply,work:write,work:send,knowledge:read
       GRANT_AUDIENCES: agent-ti,t10-collab,t10-knowledge,ai-gateway-llm
       COLLAB_MCP_URL: http://t10-collab:8082/mcp
       KNOWLEDGE_MCP_URL: http://t10-knowledge:18050/mcp
