@@ -259,6 +259,8 @@ services:
       AUTH_CLIENT_SECRET: dev-only-t10-automations-service-secret-change-me
       AGENT_URL: http://ai-gateway-agent:18090/agent
       AGENT_CONTROL_URL: http://t10-agent-control:8085
+      # How each firing about a collab item ended goes back to collab.
+      RUN_RESULTS: collab=http://t10-collab:8082
     ports:
       - "127.0.0.1:28030:18030"
     healthcheck:
