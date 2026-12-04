@@ -113,6 +113,9 @@ services:
       AUTH_WORKBENCH_URL: http://127.0.0.1:28083
       # One language for everyone, such as T10_LANGUAGES=zh-Hans; unset offers all.
       AUTH_LANGUAGES: ${T10_LANGUAGES:-}
+      # Partner sign-in (T10_PARTNERS=on), and a fake OIDC provider to try it with (T10_FAKE_OIDC=on).
+      AUTH_PARTNERS: ${T10_PARTNERS:-}
+      AUTH_FAKE_OIDC: ${T10_FAKE_OIDC:-}
       AUTH_CONSOLE_URL: http://127.0.0.1:28020
       AUTH_TOTP_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/auth?sslmode=disable

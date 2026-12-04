@@ -237,6 +237,10 @@ To give everyone one language, set `T10_LANGUAGES=zh-Hans` in `.env` (comma-sepa
 
 ---
 
+### Partner sign-in
+
+Another app that already signs people in, such as your own portal, can hand them to t10 without a second password. Set `T10_PARTNERS=on` in `.env` to turn it on; a tenant admin then registers the partner. To try it with no partner of your own, also set `T10_FAKE_OIDC=on`: it serves a fake OIDC provider at `http://localhost:28081/dev/fake-oidc` that signs in whoever `login_hint` names. Registering a partner needs the admin's own second factor from the last 15 minutes, so enroll one on the account page first. auth-server's `docs/guides/partner-setup.md` has the steps, and `docs/guides/partner-api.md` is for the partner's developers.
+
 ## Manage users
 
 ### Add a person
