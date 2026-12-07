@@ -185,7 +185,7 @@ services:
 
   ai-gateway-llm:
     restart: unless-stopped
-    image: ghcr.io/xiant10/ai-gateway:sha-b66eb35
+    image: ghcr.io/xiant10/ai-gateway:sha-a6d9f74
     # The image's own config.llm.yaml. Audit, the debug capture and control's last
     # feed are relative to the working directory, on the gateway-data volume.
     working_dir: /app/data
@@ -230,7 +230,7 @@ services:
 
   ai-gateway-agent:
     restart: unless-stopped
-    image: ghcr.io/xiant10/ai-gateway:sha-b66eb35
+    image: ghcr.io/xiant10/ai-gateway:sha-a6d9f74
     command: ["-config", "/app/config.agent.yaml"]
     environment:
       AGENT_URLS: assistant.quickstart-0=http://agent-pi:9800,ti.agent-ti-0=http://agent-ti:18120/agents/ti
@@ -360,7 +360,7 @@ services:
         condition: service_healthy
 
   t10-agents:
-    image: ghcr.io/xiant10/t10-agents:sha-221a17a
+    image: ghcr.io/xiant10/t10-agents:sha-4c40546
     volumes:
       - agents-volume:/target
 
