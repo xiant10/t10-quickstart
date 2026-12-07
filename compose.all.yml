@@ -443,7 +443,7 @@ services:
 
   workbench:
     restart: unless-stopped
-    image: ghcr.io/xiant10/workbench:sha-fc46a0a
+    image: ghcr.io/xiant10/workbench:sha-3cbcc95
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
       AUTH_PUBLIC_URL: http://localhost:28081
