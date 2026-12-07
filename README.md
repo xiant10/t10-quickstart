@@ -14,6 +14,25 @@ This repository is the fastest way to see it:
 | What you get | The whole platform, shared with other visitors | Workbench, sign-in, tasks and one agent | Every component: the platform console, `ai-gateway`, `agent-ti`, knowledge, automations and live calls |
 | Platform console | No | No | Yes |
 
+## What you can do with it
+
+**On either stack:**
+
+- **Let the agent work, and stay in charge.** Ask for a task and the agent creates it at once, listed under **Done for you** with **Undo** for 24 hours. Edits, comments, status changes and sends wait under **For you to confirm** until you say yes. If you'd rather not be asked, turn on **Let your assistant act without asking** in **Settings**.
+- **Show it a picture.** Attach, paste or drop up to four images in a message and ask about them. The model has to be one that reads images.
+- **Give work a route.** A **work group** can have a workflow: stages, who holds each one, and ways that branch, drawn as a flow with the open tasks on it.
+
+**On the [full stack](#run-everything):**
+
+- **Add agents to the team.** An **agent teammate** has its own place in the organization. People send it work as tasks, and it answers on the task. If its run stops, fails or ends without acting, the task says so, and you can resume it.
+- **Answer from your own documents.** Upload them under **Knowledge** and ask the **Ti Assistant**. Word search needs no embedding model or vector database.
+- **Talk to it.** Send a voice message and watch the words appear as you speak, or start a live call.
+- **See and control model use.** Every model call is audited in the platform console, and a tenant can use its own model keys.
+
+**Make it yours:** [t10-template](https://github.com/xiant10/t10-template) starts a project that adds your own business app, such as a CRM, on these images, with tools your agents can use under the same permissions.
+
+**Paid add-on: operations and an SRE agent.** For platform administrators: health checks, playbooks and an SRE agent in the console that investigates problems such as a failed conversation or stalled agent work. Its tools only read, and coding agents such as Claude Code can use them over MCP. It isn't part of this repository: write to [hi@tacten.ai](mailto:hi@tacten.ai).
+
 ---
 
 ## Try the hosted demo
@@ -94,8 +113,9 @@ This is a local stack with development secrets. Don't expose it to a network you
 
 Start a new conversation and send these one at a time:
 
-1. `Create a task for me titled "Renew the Acme contract" with high priority.`
-2. `Which tasks do I have? Add a comment "checked" to the first one, then tell me what you did.`
+1. `Create a task for me titled "Renew the Acme contract" with high priority.` The task is made at once. **Home** lists it under **Done for you**, where you can undo it.
+2. `Which tasks do I have? Add a comment "checked" to the first one, then tell me what you did.` The comment is only a draft. Open **Home** and press **Confirm** under **For you to confirm**.
+3. Paste a screenshot into the message box and ask what's in it.
 
 Then check that it really happened, without trusting the agent's reply:
 
@@ -104,7 +124,7 @@ docker compose exec postgres psql -U t10 -d collab \
   -c "select kind, actor_grant_id, at from collab.events order by at"
 ```
 
-Each row is a write, and `actor_grant_id` shows the grant it ran under.
+Each row is a write. `actor_grant_id` shows the grant the agent ran under, and is empty for what you did yourself, such as confirming the comment.
 
 Restart the harness, then reopen the conversation. It's still there.
 
@@ -129,10 +149,19 @@ docker compose -f compose.all.yml up -d --wait
 
 > **Using `compose.all.yml`?** Add `-f compose.all.yml` to every `docker compose` command in this README. The ports it publishes are listed at the top of that file, and the platform console is at <http://127.0.0.1:28020>. Model calls go through `ai-gateway`, which keeps an audit of them in Postgres for the console's **Model calls** page. `FAST_MODEL_NAME` and `SMART_MODEL_NAME` in `.env` name your provider's models. Voice messages and live calls need speech keys as well: see [Voice](#voice-full-stack).
 
+Then, signed in as the administrator:
+
+1. **Add an agent teammate.** In **Administration** → **Agents**, open **Ti Assistant**, press **New agent teammate**, then send it a task.
+2. **Ask your documents.** Upload one under **Knowledge**, start a conversation with **Ti Assistant** and ask about it.
+3. **Look behind the reply.** Open **Model calls** in the console at <http://127.0.0.1:28020>.
+
 The light stack leaves out the following, and the full stack adds them:
 
 | Not in the light stack | What it adds |
 | --- | --- |
+| `agent-ti`, `t10-agent-control` and `t10-automations` | Agent teammates, per-tenant agent settings and model keys, and work that runs on a schedule or an event |
+| `t10-knowledge` | Document upload and search |
+| `t10-console` | The platform console |
 | LiveKit and a voice worker | Live calls. The **Call** button in `workbench` doesn't work in the light stack |
 | `ai-gateway` | Voice messages, several replicas, model aliases, provider fallback, quotas and model-call audit |
 | Other MCP servers (such as weather) | Additional domain tools. The light stack wires up `t10-collab` for task management |
@@ -192,6 +221,15 @@ SMART_MODEL_ID=openai/gpt-4o-mini
 OpenRouter holds back credit for the longest reply a request could get, so a low balance answers `402` ("maximum cost exceeds your available credits") for a dearer model even when a cheap one still works.
 
 Multi-step requests depend on the model. A weak model may skip a step or stop to ask first: `gpt-4o-mini` often asks to confirm before it creates a task.
+
+To have Claude answer chat on the full stack, through Anthropic or a service that speaks its Messages API, set these in `.env`. `LLM_BASE_URL` and `LLM_API_KEY` still serve the fast model.
+
+```sh
+SMART_PROVIDER=vendor-anthropic
+SMART_MODEL_NAME=claude-sonnet-5-5
+VENDOR_ANTHROPIC_BASE_URL=https://api.anthropic.com/v1
+VENDOR_ANTHROPIC_API_KEY=sk-ant-...
+```
 
 There's no spending limit in this stack, so set one at your provider.
 
