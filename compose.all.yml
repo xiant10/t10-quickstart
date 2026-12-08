@@ -137,7 +137,7 @@ services:
 
   t10-agent-control:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-agent-control:sha-a780bd1
+    image: ghcr.io/xiant10/t10-agent-control:sha-734c1af
     environment:
       AGENT_CONTROL_LISTEN_ADDR: ":8085"
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/agent_control?sslmode=disable
@@ -162,7 +162,7 @@ services:
   # Publishes the first routing configuration. Until one exists, the console's
   # Fleet page warns and the skills feed answers 403. It skips if one is live.
   agent-routes:
-    image: ghcr.io/xiant10/t10-agent-control:sha-a780bd1
+    image: ghcr.io/xiant10/t10-agent-control:sha-734c1af
     entrypoint:
       - /bin/sh
       - -c
@@ -318,7 +318,7 @@ services:
 
   agent-pi:
     restart: unless-stopped
-    image: ghcr.io/xiant10/agent-pi:sha-a32e169
+    image: ghcr.io/xiant10/agent-pi:sha-f47aaf0
     environment:
       PORT: "9800"
       AGENT_CONFIG: /app/apps/assistant/config/agent.json
@@ -366,7 +366,7 @@ services:
 
   agent-ti:
     restart: unless-stopped
-    image: ghcr.io/xiant10/agent-ti:sha-6d6440e
+    image: ghcr.io/xiant10/agent-ti:sha-392bd26
     environment:
       DEFAULT_AGENT: ti
       AGENT_INSTANCE_ID: agent-ti-0
@@ -443,7 +443,7 @@ services:
 
   workbench:
     restart: unless-stopped
-    image: ghcr.io/xiant10/workbench:sha-3cbcc95
+    image: ghcr.io/xiant10/workbench:sha-eb9628f
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
       AUTH_PUBLIC_URL: http://localhost:28081

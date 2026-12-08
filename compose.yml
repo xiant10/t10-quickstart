@@ -88,7 +88,7 @@ services:
         condition: service_healthy
 
   agent-pi:
-    image: ghcr.io/xiant10/agent-pi:sha-a32e169
+    image: ghcr.io/xiant10/agent-pi:sha-f47aaf0
     environment:
       PORT: "9800"
       AGENT_CONFIG: /app/apps/assistant/config/agent.json
@@ -128,7 +128,7 @@ services:
         condition: service_healthy
 
   workbench:
-    image: ghcr.io/xiant10/workbench:sha-3cbcc95
+    image: ghcr.io/xiant10/workbench:sha-eb9628f
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
       AUTH_PUBLIC_URL: http://localhost:28081
