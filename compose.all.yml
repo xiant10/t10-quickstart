@@ -72,7 +72,7 @@ services:
       retries: 10
 
   seed:
-    image: ghcr.io/xiant10/auth-server:sha-e4334d9
+    image: ghcr.io/xiant10/auth-server:sha-b0aad6e
     entrypoint:
       - /bin/sh
       - -c
@@ -95,6 +95,7 @@ services:
       AGENT_TI_SECRET: dev-only-agent-ti-service-secret-change-me
       T10_COLLAB_SECRET: dev-only-t10-collab-service-secret-change-me
       T10_KNOWLEDGE_SECRET: dev-only-t10-knowledge-service-secret-change-me
+      T10_MEMORY_SECRET: dev-only-t10-memory-service-secret-change-me
       AI_GATEWAY_SECRET: dev-only-ai-gateway-service-secret-change-me
       AI_GATEWAY_TOOLS_SECRET: dev-only-ai-gateway-tools-service-secret-change-me
       AI_GATEWAY_LLM_SECRET: dev-only-ai-gateway-llm-service-secret-change-me
@@ -106,7 +107,7 @@ services:
 
   auth-server:
     restart: unless-stopped
-    image: ghcr.io/xiant10/auth-server:sha-e4334d9
+    image: ghcr.io/xiant10/auth-server:sha-b0aad6e
     environment:
       AUTH_DEV_MODE: "true"
       AUTH_PUBLIC_URL: http://localhost:28081
@@ -185,7 +186,7 @@ services:
 
   ai-gateway-llm:
     restart: unless-stopped
-    image: ghcr.io/xiant10/ai-gateway:sha-a6d9f74
+    image: ghcr.io/xiant10/ai-gateway:sha-117ff3b
     # The image's own config.llm.yaml. Audit, the debug capture and control's last
     # feed are relative to the working directory, on the gateway-data volume.
     working_dir: /app/data
@@ -230,7 +231,7 @@ services:
 
   ai-gateway-agent:
     restart: unless-stopped
-    image: ghcr.io/xiant10/ai-gateway:sha-a6d9f74
+    image: ghcr.io/xiant10/ai-gateway:sha-117ff3b
     command: ["-config", "/app/config.agent.yaml"]
     environment:
       AGENT_URLS: assistant.quickstart-0=http://agent-pi:9800,ti.agent-ti-0=http://agent-ti:18120/agents/ti
@@ -253,7 +254,7 @@ services:
 
   t10-automations:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-automations:sha-9b7a9a0
+    image: ghcr.io/xiant10/t10-automations:sha-13e1637
     environment:
       AUTOMATIONS_LISTEN_ADDR: ":18030"
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/automations?sslmode=disable
@@ -277,13 +278,15 @@ services:
 
   t10-collab:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-collab:sha-50e2b41
+    image: ghcr.io/xiant10/t10-collab:sha-65c3498
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/collab?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
       AUTH_URL: http://auth-server:8081
       AUTH_CLIENT_SECRET: dev-only-t10-collab-service-secret-change-me
       AUTOMATIONS_URL: http://t10-automations:18030
+      # Who may read who is on which work group: t10-memory, for team memory.
+      GROUP_READERS: t10-memory
     ports:
       - "127.0.0.1:28082:8082"
     healthcheck:
@@ -295,9 +298,31 @@ services:
       auth-server:
         condition: service_healthy
 
+  t10-memory:
+    restart: unless-stopped
+    image: ghcr.io/xiant10/t10-memory:sha-cf5a332
+    environment:
+      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/memory?sslmode=disable
+      AUTH_ISSUER: http://localhost:28081
+      AUTH_URL: http://auth-server:8081
+      AUTH_CLIENT_SECRET: dev-only-t10-memory-service-secret-change-me
+      MEMORY_LISTEN_ADDR: ":18250"
+      # Team memory follows collab's work groups.
+      GROUP_MODULES: collab=http://t10-collab:8082
+    ports:
+      - "127.0.0.1:28250:18250"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:18250/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      t10-collab:
+        condition: service_healthy
+
   t10-knowledge:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-knowledge:sha-bde8410
+    image: ghcr.io/xiant10/t10-knowledge:sha-28c3a18
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/knowledge?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
@@ -318,7 +343,7 @@ services:
 
   agent-pi:
     restart: unless-stopped
-    image: ghcr.io/xiant10/agent-pi:sha-f47aaf0
+    image: ghcr.io/xiant10/agent-pi:sha-071321b
     environment:
       PORT: "9800"
       AGENT_CONFIG: /app/apps/assistant/config/agent.json
@@ -360,13 +385,13 @@ services:
         condition: service_healthy
 
   t10-agents:
-    image: ghcr.io/xiant10/t10-agents:sha-4c40546
+    image: ghcr.io/xiant10/t10-agents:sha-9e8ab17
     volumes:
       - agents-volume:/target
 
   agent-ti:
     restart: unless-stopped
-    image: ghcr.io/xiant10/agent-ti:sha-392bd26
+    image: ghcr.io/xiant10/agent-ti:sha-b27a416
     environment:
       DEFAULT_AGENT: ti
       AGENT_INSTANCE_ID: agent-ti-0
@@ -382,10 +407,13 @@ services:
       LLM_API_KEY: dev-gateway-api-key
       AUTH_CLIENT_ID: agent-ti
       AUTH_CLIENT_SECRET: dev-only-agent-ti-service-secret-change-me
-      GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply,work:write,work:send,knowledge:read
-      GRANT_AUDIENCES: agent-ti,t10-collab,t10-knowledge,ai-gateway-llm
+      GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply,work:write,work:send,knowledge:read,memory:read,memory:propose,memory:act,memory:apply
+      GRANT_AUDIENCES: agent-ti,t10-collab,t10-knowledge,t10-memory,ai-gateway-llm
       COLLAB_MCP_URL: http://t10-collab:8082/mcp
       KNOWLEDGE_MCP_URL: http://t10-knowledge:18050/mcp
+      # No tool gateway here: memory directly, and each turn's block from it.
+      MEMORY_MCP_URL: http://t10-memory:18250/mcp
+      MEMORY_MCP_SERVER: memory
       MODULES_MCP_URL: ""
       TOOL_GATEWAY_URL: ""
       # The gateway alias smart, as agent-pi uses for its main model.
@@ -443,7 +471,7 @@ services:
 
   workbench:
     restart: unless-stopped
-    image: ghcr.io/xiant10/workbench:sha-eb9628f
+    image: ghcr.io/xiant10/workbench:sha-fe0ddbd
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
       AUTH_PUBLIC_URL: http://localhost:28081
@@ -456,7 +484,7 @@ services:
       # /agent/voice. Pointed at a harness, chat still works but voice messages get a 404,
       # because the harnesses have no /agent/voice.
       AGENT_URLS: assistant=http://ai-gateway-agent:18090,ti=http://ai-gateway-agent:18090
-      MODULE_URLS: collab=http://t10-collab:8082,agents=http://t10-agent-control:8085,knowledge=http://t10-knowledge:18050,automations=http://t10-automations:18030
+      MODULE_URLS: collab=http://t10-collab:8082,agents=http://t10-agent-control:8085,knowledge=http://t10-knowledge:18050,automations=http://t10-automations:18030,memory=http://t10-memory:18250
       LIVEKIT_URL: ws://127.0.0.1:8890
     ports:
       - "127.0.0.1:28083:8083"
