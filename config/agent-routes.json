@@ -58,7 +58,18 @@
     "models": [
      "chat"
     ],
-    "teammates": true
+    "teammates": true,
+    "teammate_keep_tools": [
+     "collab:work_brief",
+     "collab:work_get",
+     "collab:work_accept",
+     "collab:work_decline",
+     "collab:work_comment",
+     "collab:work_advance",
+     "collab:work_ask",
+     "collab:work_answer",
+     "collab:work_send"
+    ]
    },
    "open": true
   }
