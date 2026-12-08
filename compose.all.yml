@@ -119,12 +119,15 @@ services:
       AUTH_FAKE_OIDC: ${T10_FAKE_OIDC:-}
       AUTH_CONSOLE_URL: http://127.0.0.1:28020
       AUTH_TOTP_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      # The business permission catalog: each module that checks entitlements (t10-memory) has its file here.
+      AUTH_PERMISSIONS_DIR: /etc/t10-auth/permissions
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/auth?sslmode=disable
       LIVEKIT_URL: ws://127.0.0.1:8890  # the browser connects to this, so the published port
       LIVEKIT_API_KEY: devkey
       LIVEKIT_API_SECRET: change-me-to-a-32-plus-character-secret
     volumes:
       - ./config/clients.all.yaml:/etc/t10-auth/clients.yaml:ro
+      - ./config/permissions:/etc/t10-auth/permissions:ro
     ports:
       - "127.0.0.1:28081:8081"
     healthcheck:
