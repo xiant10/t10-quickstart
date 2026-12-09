@@ -72,7 +72,7 @@ services:
       retries: 10
 
   seed:
-    image: ghcr.io/xiant10/auth-server:sha-0c75006
+    image: ghcr.io/xiant10/auth-server:sha-38cec9e
     entrypoint:
       - /bin/sh
       - -c
@@ -107,7 +107,7 @@ services:
 
   auth-server:
     restart: unless-stopped
-    image: ghcr.io/xiant10/auth-server:sha-0c75006
+    image: ghcr.io/xiant10/auth-server:sha-38cec9e
     environment:
       AUTH_DEV_MODE: "true"
       AUTH_PUBLIC_URL: http://localhost:28081
@@ -141,7 +141,7 @@ services:
 
   t10-agent-control:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-agent-control:sha-4017b53
+    image: ghcr.io/xiant10/t10-agent-control:sha-0b4b99f
     environment:
       AGENT_CONTROL_LISTEN_ADDR: ":8085"
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/agent_control?sslmode=disable
@@ -166,7 +166,7 @@ services:
   # Publishes the first routing configuration. Until one exists, the console's
   # Fleet page warns and the skills feed answers 403. It skips if one is live.
   agent-routes:
-    image: ghcr.io/xiant10/t10-agent-control:sha-4017b53
+    image: ghcr.io/xiant10/t10-agent-control:sha-0b4b99f
     entrypoint:
       - /bin/sh
       - -c
@@ -281,7 +281,7 @@ services:
 
   t10-collab:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-collab:sha-caf97db
+    image: ghcr.io/xiant10/t10-collab:sha-2bff91a
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/collab?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
@@ -474,7 +474,7 @@ services:
 
   workbench:
     restart: unless-stopped
-    image: ghcr.io/xiant10/workbench:sha-59a3316
+    image: ghcr.io/xiant10/workbench:sha-bd33957
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
       AUTH_PUBLIC_URL: http://localhost:28081

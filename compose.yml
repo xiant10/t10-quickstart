@@ -24,7 +24,7 @@ services:
 
   # One-shot: creates the sample user and the service accounts, then exits.
   seed:
-    image: ghcr.io/xiant10/auth-server:sha-0c75006
+    image: ghcr.io/xiant10/auth-server:sha-38cec9e
     entrypoint: ["auth-setup"]
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/auth?sslmode=disable
@@ -39,7 +39,7 @@ services:
         condition: service_healthy
 
   auth-server:
-    image: ghcr.io/xiant10/auth-server:sha-0c75006
+    image: ghcr.io/xiant10/auth-server:sha-38cec9e
     environment:
       AUTH_DEV_MODE: "true"
       AUTH_PUBLIC_URL: http://localhost:28081
@@ -70,7 +70,7 @@ services:
         condition: service_completed_successfully
 
   t10-collab:
-    image: ghcr.io/xiant10/t10-collab:sha-caf97db
+    image: ghcr.io/xiant10/t10-collab:sha-2bff91a
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/collab?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
@@ -128,7 +128,7 @@ services:
         condition: service_healthy
 
   workbench:
-    image: ghcr.io/xiant10/workbench:sha-59a3316
+    image: ghcr.io/xiant10/workbench:sha-bd33957
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
       AUTH_PUBLIC_URL: http://localhost:28081
