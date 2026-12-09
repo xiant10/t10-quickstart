@@ -60,6 +60,14 @@ A hosted demo of the whole platform is up at <https://t10-workbench.platform.tac
 
 ![The workbench's Administration page for a tenant admin, on its People tab: the members of the tenant, with their roles](docs/images/tenant-admin.png)
 
+**As a work group lead**: a work group's workflow. Each stage names who holds it and what they hand on, a stage can branch, and a stage can send work back. Every open task sits on the stage it's at.
+
+![A work group's Workflow and charter tab: Triage branches to Approve for refunds over $500 or straight to Refund, Approve can send changes back to Triage, and each stage shows its holder, what it hands on and its open tasks](docs/images/work-group-workflow.png)
+
+A task on that workflow shows the stage it's at and who holds it, what the last stage handed on, and buttons to pass it on or send it back.
+
+![A task at the Approve stage: the flow with Approve marked, Bob's pass from Triage with the order and amount he handed on, and the buttons Pass to Refund and Send back to Triage](docs/images/task-workflow.png)
+
 **As a platform administrator**: the platform console, where every tenant, user, agent pool and model call is managed. This is its Fleet page: the agent pools, how many replicas are ready, and the routing revision that is live. It comes with the [full stack](#run-everything).
 
 ![The t10 platform console, on its Fleet page: agent pools, ready replicas and the live routing revision](docs/images/platform-console.png)
