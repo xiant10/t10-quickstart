@@ -70,7 +70,7 @@ services:
         condition: service_completed_successfully
 
   t10-collab:
-    image: ghcr.io/xiant10/t10-collab:sha-2bff91a
+    image: ghcr.io/xiant10/t10-collab:sha-25a0296
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/collab?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
@@ -128,7 +128,7 @@ services:
         condition: service_healthy
 
   workbench:
-    image: ghcr.io/xiant10/workbench:sha-bd33957
+    image: ghcr.io/xiant10/workbench:sha-f15c72b
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
       AUTH_PUBLIC_URL: http://localhost:28081
