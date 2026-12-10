@@ -169,6 +169,7 @@ The light stack leaves out the following, and the full stack adds them:
 | --- | --- |
 | `agent-ti`, `t10-agent-control` and `t10-automations` | Agent teammates, per-tenant agent settings and model keys, and work that runs on a schedule or an event |
 | `t10-knowledge` | Document upload and search |
+| `t10-sandbox` | A workspace for each conversation with Ti, where it writes files and runs code in a sandbox container. The files show under **Files** beside the chat. It drives your machine's Docker through its socket, which is root on that machine, so run it only on your own machine. Internet access from workspaces is off; `T10_WORKSPACE_NETWORK=allowlist` or `public` lets a tenant admin turn it on per agent in **Customize**. Sandboxes aren't Compose's own containers, so `down` leaves running ones: `docker rm -f $(docker ps -q --filter label=t10.sandbox/managed=true)` |
 | `t10-console` | The platform console |
 | LiveKit and a voice worker | Live calls. The **Call** button in `workbench` doesn't work in the light stack |
 | `ai-gateway` | Voice messages, several replicas, model aliases, provider fallback, quotas and model-call audit |

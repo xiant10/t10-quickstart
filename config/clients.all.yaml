@@ -53,8 +53,8 @@ clients:
 runtimes:
   - name: t10-livekit-agent
     voice: true
-    actions: [agent:use, work:read, work:propose, work:act, work:apply, knowledge:read, memory:read, memory:propose, memory:act, memory:apply]
-    audiences: [agent-pi, agent-ti, t10-collab, t10-knowledge, ai-gateway-tools, ai-gateway-llm, t10-memory]
+    actions: [agent:use, work:read, work:propose, work:act, work:apply, knowledge:read, memory:read, memory:propose, memory:act, memory:apply, workspace:use]
+    audiences: [agent-pi, agent-ti, t10-collab, t10-knowledge, ai-gateway-tools, ai-gateway-llm, t10-memory, t10-sandbox]
   - name: agent-pi
     actions: [agent:use, work:read, work:propose, work:act, work:apply, knowledge:read, memory:read, memory:propose, memory:act, memory:apply]
     audiences: [agent-pi, t10-collab, t10-knowledge, ai-gateway-tools, ai-gateway-llm, t10-memory]
@@ -62,8 +62,8 @@ runtimes:
     model_audience: ai-gateway-llm
   - name: agent-ti
     optional: true
-    actions: [agent:use, work:read, work:propose, work:act, work:apply, work:write, work:send, knowledge:read, memory:read, memory:propose, memory:act, memory:apply]
-    audiences: [agent-ti, t10-collab, t10-knowledge, ai-gateway-tools, ai-gateway-llm, t10-memory]
+    actions: [agent:use, work:read, work:propose, work:act, work:apply, work:write, work:send, knowledge:read, memory:read, memory:propose, memory:act, memory:apply, workspace:use]
+    audiences: [agent-ti, t10-collab, t10-knowledge, ai-gateway-tools, ai-gateway-llm, t10-memory, t10-sandbox]
     tool_audience: ai-gateway-tools
     model_audience: ai-gateway-llm
   # The SRE agent, in the optional t10-ops add-on: an agent-ti workload of its
@@ -81,7 +81,7 @@ runtimes:
     model_audience: ai-gateway-llm
   - name: t10-automations
     optional: true
-    actions: [agent:use, work:read, work:propose, work:act, work:apply, work:write, work:send, knowledge:read, memory:read, memory:propose, memory:act, memory:apply]
-    audiences: [ai-gateway, agent-pi, agent-ti, t10-collab, t10-knowledge, ai-gateway-tools, ai-gateway-llm, t10-memory]
+    actions: [agent:use, work:read, work:propose, work:act, work:apply, work:write, work:send, knowledge:read, memory:read, memory:propose, memory:act, memory:apply, workspace:use]
+    audiences: [ai-gateway, agent-pi, agent-ti, t10-collab, t10-knowledge, ai-gateway-tools, ai-gateway-llm, t10-memory, t10-sandbox]
 
 exchangers: [ai-gateway-tools]
