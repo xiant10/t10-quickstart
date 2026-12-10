@@ -262,7 +262,7 @@ services:
 
   t10-automations:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-automations:sha-9b894ff
+    image: ghcr.io/xiant10/t10-automations:sha-17174a3
     environment:
       AUTOMATIONS_LISTEN_ADDR: ":18030"
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/automations?sslmode=disable
@@ -286,7 +286,7 @@ services:
 
   t10-collab:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-collab:sha-25a0296
+    image: ghcr.io/xiant10/t10-collab:sha-c55c19e
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/collab?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
@@ -553,7 +553,7 @@ services:
 
   workbench:
     restart: unless-stopped
-    image: ghcr.io/xiant10/workbench:sha-7e04613
+    image: ghcr.io/xiant10/workbench:sha-07fe21f
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
       AUTH_PUBLIC_URL: http://localhost:28081
