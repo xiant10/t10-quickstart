@@ -1,0 +1,16 @@
+# The full stack: every module but workspaces (sandbox), which drive this
+# machine's Docker and are added by choice (t10.example.yaml). compose.all.yml
+# is rendered from this file:
+#   ./t10 render t10.all.yaml --out . --file compose.all.yml
+name: t10-all
+target: compose
+release: v2026.12.10.4
+modules:
+  gateway: on
+  control: on
+  ti: on
+  knowledge: on
+  memory: on
+  automations: on
+  voice: on
+  console: on

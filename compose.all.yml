@@ -1,32 +1,12 @@
-# Every t10 platform component, from images on GitHub Container Registry, each
-# pinned by the commit it was built from so they're known to work together.
-#
-# Usage:
-#   docker compose -f compose.all.yml up -d --wait
-#
-# Access:
-#   Workbench Web UI : http://127.0.0.1:28083
-#   Console Web UI   : http://127.0.0.1:28020
-#   Auth Server      : http://127.0.0.1:28081
-#   Collab MCP       : http://127.0.0.1:28082
-#   Knowledge MCP    : http://127.0.0.1:28050
-#   Automations      : http://127.0.0.1:28030
-#   Agent Control    : http://127.0.0.1:28085
-#   Agent-Pi         : http://127.0.0.1:29800
-#   Agent-Ti         : http://127.0.0.1:28130
-#   Workspaces       : http://127.0.0.1:28260
-#   AI Gateway LLM   : http://127.0.0.1:27200
-#   AI Gateway Agent : http://127.0.0.1:27201
-#   LiveKit WebRTC   : ws://127.0.0.1:8890
-#
-# Default test user:
-#   felix@acme.example / change-me-enterprise-admin (platform admin and tenant admin)
+# Written by t10-deploy from t10.all.yaml: don't edit it, edit that file and run
+#   ./t10 render t10.all.yaml --out . --file compose.all.yml
+# Target compose, mode local, release v2026.12.10.4.
+# Modules: core, gateway, control, ti, knowledge, memory, automations, voice, console.
 name: t10-all
-
 services:
   postgres:
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
     restart: unless-stopped
-    image: postgres:17-alpine
     environment:
       POSTGRES_USER: t10
       POSTGRES_PASSWORD: quickstart-dev-password
@@ -38,11 +18,8 @@ services:
       retries: 20
     volumes:
       - postgres-data:/var/lib/postgresql/data
-
-  # One-shot: creates the databases the services need, including ones added
-  # since this volume was made.
   databases:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
     command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/init-db.sql"]
     environment:
       PGHOST: postgres
@@ -50,28 +27,10 @@ services:
       PGPASSWORD: quickstart-dev-password
       PGDATABASE: auth
     volumes:
-      - ./config/init-db.sql:/init-db.sql:ro
+      - "./config/t10-all/init-db.sql:/init-db.sql:ro"
     depends_on:
       postgres:
         condition: service_healthy
-
-  livekit-server:
-    image: livekit/livekit-server:latest
-    command: --dev --bind 0.0.0.0 --node-ip=127.0.0.1
-    restart: unless-stopped
-    environment:
-      LIVEKIT_KEYS: "devkey: change-me-to-a-32-plus-character-secret"
-      LIVEKIT_CONFIG: "rtc: {tcp_port: 8891, udp_port: 8892}"
-    ports:
-      - "8890:7880"
-      - "8891:8891"
-      - "8892:8892/udp"
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:7880 || exit 0"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   seed:
     image: ghcr.io/xiant10/auth-server:sha-d99b1ff
     entrypoint:
@@ -93,43 +52,41 @@ services:
       AUTH_SETUP_TENANT_ID: ten_acme
       AUTH_SETUP_TENANT_NAME: Acme
       AGENT_PI_SECRET: dev-only-agent-pi-service-secret-change-me
-      AGENT_TI_SECRET: dev-only-agent-ti-service-secret-change-me
       T10_COLLAB_SECRET: dev-only-t10-collab-service-secret-change-me
+      AI_GATEWAY_SECRET: dev-only-ai-gateway-service-secret-change-me
+      AI_GATEWAY_LLM_SECRET: dev-only-ai-gateway-llm-service-secret-change-me
+      AGENT_TI_SECRET: dev-only-agent-ti-service-secret-change-me
       T10_KNOWLEDGE_SECRET: dev-only-t10-knowledge-service-secret-change-me
       T10_MEMORY_SECRET: dev-only-t10-memory-service-secret-change-me
-      T10_SANDBOX_SECRET: dev-only-t10-sandbox-service-secret-change-me
-      AI_GATEWAY_SECRET: dev-only-ai-gateway-service-secret-change-me
-      AI_GATEWAY_TOOLS_SECRET: dev-only-ai-gateway-tools-service-secret-change-me
-      AI_GATEWAY_LLM_SECRET: dev-only-ai-gateway-llm-service-secret-change-me
       T10_AUTOMATIONS_SECRET: dev-only-t10-automations-service-secret-change-me
       LIVEKIT_AGENT_SECRET: dev-only-t10-livekit-agent-secret-change-me
     depends_on:
       databases:
         condition: service_completed_successfully
-
   auth-server:
-    restart: unless-stopped
     image: ghcr.io/xiant10/auth-server:sha-d99b1ff
+    restart: unless-stopped
     environment:
+      AUTH_PERMISSIONS_DIR: /etc/t10-auth/permissions
       AUTH_DEV_MODE: "true"
       AUTH_PUBLIC_URL: http://localhost:28081
+      # Where auth-server's /admin sends a tenant admin.
       AUTH_WORKBENCH_URL: http://127.0.0.1:28083
-      # One language for everyone, such as T10_LANGUAGES=zh-Hans; unset offers all.
+      # One language for everyone, such as zh-Hans; empty offers all.
       AUTH_LANGUAGES: ${T10_LANGUAGES:-}
-      # Partner sign-in (T10_PARTNERS=on), and a fake OIDC provider to try it with (T10_FAKE_OIDC=on).
+      # Partner sign-in, and a fake OIDC provider to try it with.
       AUTH_PARTNERS: ${T10_PARTNERS:-}
       AUTH_FAKE_OIDC: ${T10_FAKE_OIDC:-}
-      AUTH_CONSOLE_URL: http://127.0.0.1:28020
       AUTH_TOTP_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-      # The business permission catalog: each module that checks entitlements (t10-memory) has its file here.
-      AUTH_PERMISSIONS_DIR: /etc/t10-auth/permissions
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/auth?sslmode=disable
-      LIVEKIT_URL: ws://127.0.0.1:8890  # the browser connects to this, so the published port
+      AUTH_TRUST_PROXY: "false"
+      LIVEKIT_URL: ws://127.0.0.1:8890
       LIVEKIT_API_KEY: devkey
       LIVEKIT_API_SECRET: change-me-to-a-32-plus-character-secret
+      AUTH_CONSOLE_URL: http://127.0.0.1:28020
     volumes:
-      - ./config/clients.all.yaml:/etc/t10-auth/clients.yaml:ro
-      - ./config/permissions:/etc/t10-auth/permissions:ro
+      - "./config/t10-all/clients.yaml:/etc/t10-auth/clients.yaml:ro"
+      - "./config/t10-all/permissions:/etc/t10-auth/permissions:ro"
     ports:
       - "127.0.0.1:28081:8081"
     healthcheck:
@@ -140,90 +97,134 @@ services:
     depends_on:
       seed:
         condition: service_completed_successfully
-
-  t10-agent-control:
+  t10-collab:
+    image: ghcr.io/xiant10/t10-collab:sha-c55c19e
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-agent-control:sha-f9df79e
     environment:
-      AGENT_CONTROL_LISTEN_ADDR: ":8085"
-      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/agent_control?sslmode=disable
+      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/collab?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
       AUTH_URL: http://auth-server:8081
-      WORKBENCH_URL: http://127.0.0.1:28083
-      MODEL_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-      # Its own client on the gateway, to check tenants' keys before it stores them.
-      MODEL_GATEWAY_URL: http://ai-gateway-llm:18080
-      MODEL_GATEWAY_KEY: dev-agent-control-gateway-key
-      # Internet access for workspaces: off for every agent. allowlist or public
-      # lets tenant admins choose, per agent and teammate, in Customize.
-      WORKSPACE_NETWORK_CEILING: "${T10_WORKSPACE_NETWORK:-off}"
+      AUTH_CLIENT_SECRET: dev-only-t10-collab-service-secret-change-me
+      GROUP_READERS: t10-memory
+      AUTOMATIONS_URL: http://t10-automations:18030
     ports:
-      - "127.0.0.1:28085:8085"
+      - "127.0.0.1:28082:8082"
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8085/readyz"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8082/readyz"]
       interval: 5s
       timeout: 3s
       retries: 12
     depends_on:
       auth-server:
         condition: service_healthy
-
-  # Publishes the first routing configuration. Until one exists, the console's
-  # Fleet page warns and the skills feed answers 403. It skips if one is live.
-  agent-routes:
-    image: ghcr.io/xiant10/t10-agent-control:sha-f9df79e
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        if agentctl status | grep -q '^revision [1-9]'; then
-          echo "routes already published"
-        else
-          agentctl import /routes.json --reason "quickstart routes"
-        fi
-    environment:
-      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/agent_control?sslmode=disable
-      MODEL_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-      MODEL_GATEWAY_URL: http://ai-gateway-llm:18080
-      MODEL_GATEWAY_KEY: dev-agent-control-gateway-key
-    volumes:
-      - ./config/agent-routes.json:/routes.json:ro
-    depends_on:
-      t10-agent-control:
-        condition: service_healthy
-
-  ai-gateway-llm:
+  agent-pi:
+    image: ghcr.io/xiant10/agent-pi:sha-071321b
     restart: unless-stopped
+    environment:
+      AGENT_CONFIG: /app/apps/assistant/config/agent.json
+      AUTH_KIND: jwt
+      JWT_JWKS_URL: http://auth-server:8081/.well-known/jwks.json
+      JWT_ISSUER: http://localhost:28081
+      JWT_AUDIENCE: t10,agent-pi
+      JWT_TENANT_CLAIM: tid
+      AUTH_URL: http://auth-server:8081
+      AUTH_CLIENT_ID: agent-pi
+      AUTH_CLIENT_SECRET: dev-only-agent-pi-service-secret-change-me
+      # Grants let a run call tools as the person who asked: built from the MCP
+      # servers this harness uses that are on.
+      GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply,knowledge:read,memory:read,memory:propose,memory:act,memory:apply
+      GRANT_AUDIENCES: agent-pi,t10-collab,t10-knowledge,t10-memory,ai-gateway-llm
+      COLLAB_MCP_URL: http://t10-collab:8082/mcp
+      KNOWLEDGE_MCP_URL: http://t10-knowledge:18050/mcp
+      MODULES_MCP_URL: ""
+      TOOL_GATEWAY_URL: ""
+      # A provider directly, so no user or tenant ID leaves with a model call.
+      LLM_IDENTITY_HEADERS: gateway
+      LLM_BASE_URL: http://ai-gateway-llm:18080/v1
+      LLM_API_KEY: dev-gateway-api-key
+      LLM_API: ${LLM_API:-chat-completions}
+      FAST_MODEL_ID: ${FAST_MODEL_ID:-fast}
+      SMART_MODEL_ID: ${SMART_MODEL_ID:-smart}
+      PORT: "9800"
+      AGENT_INSTANCE_ID: quickstart-0
+      AGENT_CONTROL_URL: http://t10-agent-control:8085
+      # A tenant's customization of the assistant.
+      AGENT_TENANT_CONFIG_URL: http://t10-agent-control:8085
+    volumes:
+      - agent-data:/data
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - "127.0.0.1:29800:9800"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9800/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      t10-collab:
+        condition: service_healthy
+      ai-gateway-llm:
+        condition: service_healthy
+  workbench:
+    image: ghcr.io/xiant10/workbench:sha-07fe21f
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
+      AUTH_PUBLIC_URL: http://localhost:28081
+      AUTH_URL: http://auth-server:8081
+      AUTH_CLIENT_SECRET: dev-only-t10-workbench-client-secret-change-me
+      WORKBENCH_PUBLIC_URL: http://127.0.0.1:28083
+      WORKBENCH_SESSION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      # Where the workbench sends each agent's calls, <agent>=url: each harness
+      # here, or ai-gateway-agent when the gateway is on.
+      AGENT_URLS: assistant=http://ai-gateway-agent:18090,ti=http://ai-gateway-agent:18090
+      MODULE_URLS: collab=http://t10-collab:8082,agents=http://t10-agent-control:8085,knowledge=http://t10-knowledge:18050,memory=http://t10-memory:18250,automations=http://t10-automations:18030
+      LIVEKIT_URL: ws://127.0.0.1:8890
+    ports:
+      - "127.0.0.1:28083:8083"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8083/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      ai-gateway-agent:
+        condition: service_healthy
+      agent-pi:
+        condition: service_healthy
+      t10-collab:
+        condition: service_healthy
+  ai-gateway-llm:
     image: ghcr.io/xiant10/ai-gateway:sha-65b115f
+    restart: unless-stopped
     # The image's own config.llm.yaml. Audit, the debug capture and control's last
     # feed are relative to the working directory, on the gateway-data volume.
     working_dir: /app/data
     command: ["-config", "/app/config.llm.yaml"]
     environment:
-      OPENAI_BASE_URL: "${LLM_BASE_URL:?copy .env.example to .env and set it}"
-      OPENAI_API_KEY: "${LLM_API_KEY:?copy .env.example to .env and set it}"
+      OPENAI_BASE_URL: ${LLM_BASE_URL:?copy .env.example to .env and set it}
+      OPENAI_API_KEY: ${LLM_API_KEY:?copy .env.example to .env and set it}
       # What answers smart and fast: a provider in the image's config.llm.yaml,
-      # openai (LLM_BASE_URL) when unset, and its model.
-      SMART_PROVIDER: "${SMART_PROVIDER:-}"
-      SMART_MODEL_NAME: "${SMART_MODEL_NAME:-gpt-4o}"
-      FAST_PROVIDER: "${FAST_PROVIDER:-}"
-      FAST_MODEL_NAME: "${FAST_MODEL_NAME:-gpt-4o-mini}"
-      # The Anthropic-compatible vendor, for SMART_PROVIDER=vendor-anthropic.
-      VENDOR_ANTHROPIC_BASE_URL: "${VENDOR_ANTHROPIC_BASE_URL:-}"
-      VENDOR_ANTHROPIC_API_KEY: "${VENDOR_ANTHROPIC_API_KEY:-}"
+      # the core model endpoint when unset, and its model.
+      SMART_PROVIDER: ${SMART_PROVIDER:-}
+      SMART_MODEL_NAME: ${SMART_MODEL_NAME:-gpt-4o}
+      FAST_PROVIDER: ${FAST_PROVIDER:-}
+      FAST_MODEL_NAME: ${FAST_MODEL_NAME:-gpt-4o-mini}
+      VENDOR_ANTHROPIC_BASE_URL: ${VENDOR_ANTHROPIC_BASE_URL:-}
+      VENDOR_ANTHROPIC_API_KEY: ${VENDOR_ANTHROPIC_API_KEY:-}
       GATEWAY_DEFAULT_API_KEY: dev-gateway-api-key
-      AGENT_CONTROL_GATEWAY_KEY: dev-agent-control-gateway-key
       AUTH_ISSUER: http://localhost:28081
       AUTH_URL: http://auth-server:8081
       AI_GATEWAY_LLM_CLIENT_SECRET: dev-only-ai-gateway-llm-service-secret-change-me
-      AGENT_CONTROL_URL: http://t10-agent-control:8085
-      MODEL_KEYS_CACHE: /app/data/model-keys-feed.json
-      # Voice messages' speech to text goes through this gateway, to DashScope.
-      DASHSCOPE_API_KEY: "${DASHSCOPE_API_KEY:-dev-dummy-dashscope-key}"
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-dev-dummy-dashscope-key}
       AUDIT_CONSOLE_KEY: dev-audit-key
       # Model-call audit goes to Postgres, where it survives the container.
       AUDIT_STORE: postgres
       AUDIT_DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/ai_gateway?sslmode=disable
+      MODEL_KEYS_CACHE: /app/data/model-keys-feed.json
+      AGENT_CONTROL_GATEWAY_KEY: dev-agent-control-gateway-key
+      AGENT_CONTROL_URL: http://t10-agent-control:8085
     volumes:
       - gateway-data:/app/data
     ports:
@@ -234,14 +235,16 @@ services:
       timeout: 3s
       retries: 12
     depends_on:
+      auth-server:
+        condition: service_healthy
       t10-agent-control:
         condition: service_healthy
-
   ai-gateway-agent:
-    restart: unless-stopped
     image: ghcr.io/xiant10/ai-gateway:sha-65b115f
+    restart: unless-stopped
     command: ["-config", "/app/config.agent.yaml"]
     environment:
+      # The replica table: <agent>.<AGENT_INSTANCE_ID>=harness.
       AGENT_URLS: assistant.quickstart-0=http://agent-pi:9800,ti.agent-ti-0=http://agent-ti:18120/agents/ti
       AUTH_ISSUER: http://localhost:28081
       AUTH_URL: http://auth-server:8081
@@ -259,247 +262,87 @@ services:
     depends_on:
       ai-gateway-llm:
         condition: service_healthy
-
-  t10-automations:
+      agent-routes:
+        condition: service_completed_successfully
+  t10-agent-control:
+    image: ghcr.io/xiant10/t10-agent-control:sha-f9df79e
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-automations:sha-17174a3
     environment:
-      AUTOMATIONS_LISTEN_ADDR: ":18030"
-      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/automations?sslmode=disable
+      AGENT_CONTROL_LISTEN_ADDR: :8085
+      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/agent_control?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
       AUTH_URL: http://auth-server:8081
-      AUTH_CLIENT_SECRET: dev-only-t10-automations-service-secret-change-me
-      AGENT_URL: http://ai-gateway-agent:18090/agent
-      AGENT_CONTROL_URL: http://t10-agent-control:8085
-      # How each firing about a collab item ended goes back to collab.
-      RUN_RESULTS: collab=http://t10-collab:8082
+      WORKBENCH_URL: http://127.0.0.1:28083
+      MODEL_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      # Its own client on the gateway, to check tenants' keys before it stores them.
+      MODEL_GATEWAY_URL: http://ai-gateway-llm:18080
+      MODEL_GATEWAY_KEY: dev-agent-control-gateway-key
     ports:
-      - "127.0.0.1:28030:18030"
+      - "127.0.0.1:28085:8085"
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:18030/readyz"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-    depends_on:
-      t10-agent-control:
-        condition: service_healthy
-
-  t10-collab:
-    restart: unless-stopped
-    image: ghcr.io/xiant10/t10-collab:sha-c55c19e
-    environment:
-      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/collab?sslmode=disable
-      AUTH_ISSUER: http://localhost:28081
-      AUTH_URL: http://auth-server:8081
-      AUTH_CLIENT_SECRET: dev-only-t10-collab-service-secret-change-me
-      AUTOMATIONS_URL: http://t10-automations:18030
-      # Who may read who is on which work group: t10-memory, for team memory.
-      GROUP_READERS: t10-memory
-    ports:
-      - "127.0.0.1:28082:8082"
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8082/readyz"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8085/readyz"]
       interval: 5s
       timeout: 3s
       retries: 12
     depends_on:
       auth-server:
         condition: service_healthy
-
-  t10-memory:
-    restart: unless-stopped
-    image: ghcr.io/xiant10/t10-memory:sha-72d1083
+  agent-routes:
+    image: ghcr.io/xiant10/t10-agent-control:sha-f9df79e
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if agentctl status | grep -q '^revision [1-9]'; then
+          echo "routes already published"
+        else
+          agentctl import /routes.json --reason "t10-deploy routes"
+        fi
     environment:
-      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/memory?sslmode=disable
-      AUTH_ISSUER: http://localhost:28081
-      AUTH_URL: http://auth-server:8081
-      AUTH_CLIENT_SECRET: dev-only-t10-memory-service-secret-change-me
-      MEMORY_LISTEN_ADDR: ":18250"
-      # Team memory follows collab's work groups.
-      GROUP_MODULES: collab=http://t10-collab:8082
-    ports:
-      - "127.0.0.1:28250:18250"
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:18250/readyz"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-    depends_on:
-      t10-collab:
-        condition: service_healthy
-
-  # Each conversation's workspace on Ti: a sandbox container per conversation,
-  # on this host's Docker. The docker driver drives the Docker socket, which is
-  # root on this host: for a single-tenant host only, such as your own machine.
-  # Ti calls it directly here (no tool gateway), and nothing deletes a
-  # workspace with its conversation (no t10-sessions): idle ones are saved and
-  # stopped after 15 minutes, and deleted after 30 days unused.
-  # Pulls the sandbox image with this host's registry login, which t10-sandbox's
-  # own pull doesn't have, then exits.
-  sandbox-runtime:
-    image: ghcr.io/xiant10/t10-sandbox-runtime:sha-5422bc1
-    command: ["true"]
-
-  t10-sandbox:
-    restart: unless-stopped
-    image: ghcr.io/xiant10/t10-sandbox:sha-5422bc1
-    # The Docker socket's group, so the non-root service can use it: 0 on
-    # Docker Desktop, the docker group's id (getent group docker) on Linux.
-    group_add: ["${DOCKER_GID:-0}"]
-    environment:
-      SANDBOX_LISTEN_ADDR: ":18260"
-      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/sandbox?sslmode=disable
-      AUTH_ISSUER: http://localhost:28081
-      AUTH_URL: http://auth-server:8081
-      SANDBOX_CLIENT_SECRET: dev-only-t10-sandbox-service-secret-change-me
-      AGENT_CONTROL_URL: http://t10-agent-control:8085
-      AGENT_CONTROL_CACHE: /data/control-workspace.json
-      SANDBOX_DRIVER: docker
-      SANDBOX_IMAGE: ghcr.io/xiant10/t10-sandbox-runtime:sha-5422bc1
-      SANDBOX_DOCKER_NETWORK: t10-sandbox-egress
-      SANDBOX_EGRESS_PROXY: http://t10-sandbox-egress:3128
-      SANDBOX_BLOB_DIR: /data/snapshots
+      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/agent_control?sslmode=disable
+      MODEL_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      MODEL_GATEWAY_URL: http://ai-gateway-llm:18080
+      MODEL_GATEWAY_KEY: dev-agent-control-gateway-key
     volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-      - sandbox-data:/data
-    ports:
-      - "127.0.0.1:28260:18260"
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:18260/readyz"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
+      - "./config/t10-all/agent-routes.json:/routes.json:ro"
     depends_on:
       t10-agent-control:
         condition: service_healthy
-      sandbox-runtime:
-        condition: service_completed_successfully
-
-  # Workspaces' only way out, when an agent's setting allows it: an HTTP(S)
-  # proxy on an internal network that sandboxes with access join.
-  t10-sandbox-egress:
-    restart: unless-stopped
-    image: ghcr.io/xiant10/t10-sandbox:sha-5422bc1
-    environment:
-      SANDBOX_ROLE: egress
-      SANDBOX_LISTEN_ADDR: ":18261"
-      SANDBOX_EGRESS_LISTEN_ADDR: ":3128"
-      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/sandbox?sslmode=disable
-      AUTH_ISSUER: http://localhost:28081
-      AUTH_URL: http://auth-server:8081
-      SANDBOX_CLIENT_SECRET: dev-only-t10-sandbox-service-secret-change-me
-      AGENT_CONTROL_URL: http://t10-agent-control:8085
-      AGENT_CONTROL_CACHE: /tmp/control-workspace.json
-    networks: [default, sandbox-egress]
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:18261/readyz"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-    depends_on:
-      t10-sandbox:
-        condition: service_healthy
-
-  t10-knowledge:
-    restart: unless-stopped
-    image: ghcr.io/xiant10/t10-knowledge:sha-cfae4f6
-    environment:
-      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/knowledge?sslmode=disable
-      AUTH_ISSUER: http://localhost:28081
-      AUTH_URL: http://auth-server:8081
-      AUTH_CLIENT_SECRET: dev-only-t10-knowledge-service-secret-change-me
-      KNOWLEDGE_LISTEN_ADDR: ":18050"
-      AGENT_CONTROL_URL: http://t10-agent-control:8085
-    ports:
-      - "127.0.0.1:28050:18050"
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:18050/readyz"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-    depends_on:
-      t10-agent-control:
-        condition: service_healthy
-
-  agent-pi:
-    restart: unless-stopped
-    image: ghcr.io/xiant10/agent-pi:sha-071321b
-    environment:
-      PORT: "9800"
-      AGENT_CONFIG: /app/apps/assistant/config/agent.json
-      AGENT_INSTANCE_ID: quickstart-0
-      AUTH_KIND: jwt
-      JWT_JWKS_URL: http://auth-server:8081/.well-known/jwks.json
-      JWT_ISSUER: http://localhost:28081
-      JWT_AUDIENCE: t10,agent-pi
-      JWT_TENANT_CLAIM: tid
-      AUTH_URL: http://auth-server:8081
-      AUTH_CLIENT_ID: agent-pi
-      AUTH_CLIENT_SECRET: dev-only-agent-pi-service-secret-change-me
-      GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply,knowledge:read
-      GRANT_AUDIENCES: agent-pi,t10-collab,t10-knowledge,ai-gateway-llm
-      COLLAB_MCP_URL: http://t10-collab:8082/mcp
-      # Model calls go to ai-gateway-llm, so they carry the tenant, user and run token:
-      # its audit, usage and quota count each tenant. Only the Light compose.yml, which
-      # can point at a provider directly, sends none.
-      LLM_IDENTITY_HEADERS: gateway
-      LLM_BASE_URL: http://ai-gateway-llm:18080/v1
-      LLM_API_KEY: dev-gateway-api-key
-      LLM_API: "${LLM_API:-chat-completions}"
-      FAST_MODEL_ID: "${FAST_MODEL_ID:-fast}"
-      SMART_MODEL_ID: "${SMART_MODEL_ID:-smart}"
-      AGENT_CONTROL_URL: http://t10-agent-control:8085
-    volumes:
-      - agent-data:/data
-    ports:
-      - "127.0.0.1:29800:9800"
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9800/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-    depends_on:
-      t10-collab:
-        condition: service_healthy
-      ai-gateway-llm:
-        condition: service_healthy
-
   t10-agents:
     image: ghcr.io/xiant10/t10-agents:sha-86da9c7
     volumes:
       - agents-volume:/target
-
   agent-ti:
-    restart: unless-stopped
     image: ghcr.io/xiant10/agent-ti:sha-ada255a
+    restart: unless-stopped
     environment:
       DEFAULT_AGENT: ti
-      AGENT_INSTANCE_ID: agent-ti-0
       AUTH_ISSUER: http://localhost:28081
       AUTH_URL: http://auth-server:8081
       JWT_JWKS_URL: http://auth-server:8081/.well-known/jwks.json
       JWT_ISSUER: http://localhost:28081
       JWT_AUDIENCE: t10,agent-ti
-      JWT_REQUIRED_SCOPES: "agent:use"
+      JWT_REQUIRED_SCOPES: agent:use
       JWT_TENANT_CLAIM: tid
-      AGENT_CONTROL_URL: http://t10-agent-control:8085
       LLM_BASE_URL: http://ai-gateway-llm:18080/v1
       LLM_API_KEY: dev-gateway-api-key
       AUTH_CLIENT_ID: agent-ti
       AUTH_CLIENT_SECRET: dev-only-agent-ti-service-secret-change-me
-      GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply,work:write,work:send,knowledge:read,memory:read,memory:propose,memory:act,memory:apply,workspace:use
-      GRANT_AUDIENCES: agent-ti,t10-collab,t10-knowledge,t10-memory,t10-sandbox,ai-gateway-llm
+      # Built from the MCP servers Ti uses that are on.
+      GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply,work:write,work:send,knowledge:read,memory:read,memory:propose,memory:act,memory:apply
+      GRANT_AUDIENCES: agent-ti,t10-collab,t10-knowledge,t10-memory,ai-gateway-llm
+      # Each MCP server directly, or through ai-gateway-tools when it's on; one
+      # that is off is left out.
       COLLAB_MCP_URL: http://t10-collab:8082/mcp
       KNOWLEDGE_MCP_URL: http://t10-knowledge:18050/mcp
-      # No tool gateway here: memory directly, and each turn's block from it.
       MEMORY_MCP_URL: http://t10-memory:18250/mcp
       MEMORY_MCP_SERVER: memory
-      # The conversation's workspace, directly too.
-      WORKSPACE_MCP_URL: http://t10-sandbox:18260/mcp
       MODULES_MCP_URL: ""
       TOOL_GATEWAY_URL: ""
       # The gateway alias smart, as agent-pi uses for its main model.
-      CHAT_MODEL_ID: "${SMART_MODEL_ID:-smart}"
+      CHAT_MODEL_ID: ${SMART_MODEL_ID:-smart}
+      AGENT_INSTANCE_ID: agent-ti-0
+      AGENT_CONTROL_URL: http://t10-agent-control:8085
     volumes:
       - agents-volume:/etc/agent-ti/agents:ro
       - agent-ti-data:/data
@@ -515,10 +358,94 @@ services:
         condition: service_completed_successfully
       ai-gateway-llm:
         condition: service_healthy
-
-  t10-livekit-agent:
+  t10-knowledge:
+    image: ghcr.io/xiant10/t10-knowledge:sha-cfae4f6
     restart: unless-stopped
+    environment:
+      KNOWLEDGE_LISTEN_ADDR: :18050
+      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/knowledge?sslmode=disable
+      AUTH_ISSUER: http://localhost:28081
+      AUTH_URL: http://auth-server:8081
+      AUTH_CLIENT_SECRET: dev-only-t10-knowledge-service-secret-change-me
+      AGENT_CONTROL_URL: http://t10-agent-control:8085
+    ports:
+      - "127.0.0.1:28050:18050"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:18050/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      auth-server:
+        condition: service_healthy
+      t10-agent-control:
+        condition: service_healthy
+  t10-memory:
+    image: ghcr.io/xiant10/t10-memory:sha-72d1083
+    restart: unless-stopped
+    environment:
+      MEMORY_LISTEN_ADDR: :18250
+      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/memory?sslmode=disable
+      AUTH_ISSUER: http://localhost:28081
+      AUTH_URL: http://auth-server:8081
+      AUTH_CLIENT_SECRET: dev-only-t10-memory-service-secret-change-me
+      # Team memory follows collab's work groups.
+      GROUP_MODULES: collab=http://t10-collab:8082
+    ports:
+      - "127.0.0.1:28250:18250"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:18250/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      t10-collab:
+        condition: service_healthy
+  t10-automations:
+    image: ghcr.io/xiant10/t10-automations:sha-17174a3
+    restart: unless-stopped
+    environment:
+      AUTOMATIONS_LISTEN_ADDR: :18030
+      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/automations?sslmode=disable
+      AUTH_ISSUER: http://localhost:28081
+      AUTH_URL: http://auth-server:8081
+      AUTH_CLIENT_SECRET: dev-only-t10-automations-service-secret-change-me
+      # The router when the gateway is on, the default harness without it.
+      AGENT_URL: http://ai-gateway-agent:18090/agent
+      # How each firing about a collab item ended goes back to collab.
+      RUN_RESULTS: collab=http://t10-collab:8082
+      AGENT_CONTROL_URL: http://t10-agent-control:8085
+    ports:
+      - "127.0.0.1:28030:18030"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:18030/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      auth-server:
+        condition: service_healthy
+      t10-agent-control:
+        condition: service_healthy
+  livekit-server:
+    image: livekit/livekit-server:v1.14.0@sha256:b0d5e14b41154c43a4b0128f58f82be2aa2ed1eaddbc4bb9aec2913b4fc23df2
+    restart: unless-stopped
+    command: ["--bind", "0.0.0.0", "--node-ip=127.0.0.1"]
+    environment:
+      LIVEKIT_KEYS: 'devkey: change-me-to-a-32-plus-character-secret'
+      LIVEKIT_CONFIG: 'rtc: {tcp_port: 8891, udp_port: 8892}'
+    ports:
+      - "127.0.0.1:8890:7880"
+      - "127.0.0.1:8891:8891"
+      - "127.0.0.1:8892:8892/udp"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:7880"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  t10-livekit-agent:
     image: ghcr.io/xiant10/t10-livekit-agent:sha-4bd30f2
+    restart: unless-stopped
     environment:
       LIVEKIT_URL: ws://livekit-server:7880
       LIVEKIT_API_KEY: devkey
@@ -526,69 +453,34 @@ services:
       AGENT_PI_URL: http://agent-pi:9800/agent
       AUTH_URL: http://auth-server:8081
       AUTH_CLIENT_SECRET: dev-only-t10-livekit-agent-secret-change-me
-      DASHSCOPE_API_KEY: "${DASHSCOPE_API_KEY:-dev-dummy-dashscope-key}"
-      # Speech to text and text to speech go through OpenAI unless .env sets STT_PROVIDER and
-      # TTS_PROVIDER to qwen, which uses DASHSCOPE_API_KEY and QWEN_TTS_VOICE.
-      STT_PROVIDER: "${STT_PROVIDER:-openai}"
-      TTS_PROVIDER: "${TTS_PROVIDER:-openai}"
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-dev-dummy-dashscope-key}
+      STT_PROVIDER: openai
+      TTS_PROVIDER: openai
       # Replies come from the agents, which keep the conversation, so calls are saved with the chat.
       LLM_PROVIDER: agent_pi
-      # No AGENT_CONTROL_URL: with it set, routes come only from control, which has none published here.
-      # AGENT_URLS here is a replica table, as on ai-gateway-agent: <agent>.<AGENT_INSTANCE_ID>=harness,
-      # so a call reaches the replica that holds its session. It's not the workbench's AGENT_URLS below.
+      # A replica table, as on ai-gateway-agent: a call reaches the replica that holds its session.
       AGENT_URLS: assistant.quickstart-0=http://agent-pi:9800,ti.agent-ti-0=http://agent-ti:18120/agents/ti
-      # The worker passes this voice to whichever TTS is on, so it must be one that TTS has.
-      QWEN_TTS_VOICE: "${QWEN_TTS_VOICE:-${OPENAI_TTS_VOICE:-alloy}}"
-      OPENAI_SPEECH_API_KEY: "${OPENAI_SPEECH_API_KEY:-${LLM_API_KEY:-dev-dummy-key}}"
-      OPENAI_SPEECH_BASE_URL: "${OPENAI_SPEECH_BASE_URL:-https://api.openai.com/v1}"
-      OPENAI_STT_MODEL: "${OPENAI_STT_MODEL:-gpt-4o-mini-transcribe}"
-      OPENAI_TTS_MODEL: "${OPENAI_TTS_MODEL:-gpt-4o-mini-tts}"
-      # How long one sentence's speech may take; a slower provider needs more.
-      TTS_TIMEOUT_MS: "${TTS_TIMEOUT_MS:-8000}"
+      QWEN_TTS_VOICE: ${QWEN_TTS_VOICE:-${OPENAI_TTS_VOICE:-alloy}}
+      OPENAI_SPEECH_API_KEY: ${OPENAI_SPEECH_API_KEY:-${LLM_API_KEY:-dev-dummy-key}}
+      OPENAI_SPEECH_BASE_URL: ${OPENAI_SPEECH_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_STT_MODEL: ${OPENAI_STT_MODEL:-gpt-4o-mini-transcribe}
+      OPENAI_TTS_MODEL: ${OPENAI_TTS_MODEL:-gpt-4o-mini-tts}
+      TTS_TIMEOUT_MS: ${TTS_TIMEOUT_MS:-8000}
+      AGENT_CONTROL_URL: http://t10-agent-control:8085
     depends_on:
       livekit-server:
         condition: service_healthy
       agent-pi:
         condition: service_healthy
-
-  workbench:
-    restart: unless-stopped
-    image: ghcr.io/xiant10/workbench:sha-07fe21f
-    environment:
-      DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
-      AUTH_PUBLIC_URL: http://localhost:28081
-      AUTH_URL: http://auth-server:8081
-      AUTH_CLIENT_SECRET: dev-only-t10-workbench-client-secret-change-me
-      WORKBENCH_PUBLIC_URL: http://127.0.0.1:28083
-      WORKBENCH_SESSION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-      # The workbench's AGENT_URLS is where it sends each agent's calls, <agent>=url, not a replica
-      # table. Every entry must be ai-gateway-agent: it routes on the session ID and serves
-      # /agent/voice. Pointed at a harness, chat still works but voice messages get a 404,
-      # because the harnesses have no /agent/voice.
-      AGENT_URLS: assistant=http://ai-gateway-agent:18090,ti=http://ai-gateway-agent:18090
-      MODULE_URLS: collab=http://t10-collab:8082,agents=http://t10-agent-control:8085,knowledge=http://t10-knowledge:18050,automations=http://t10-automations:18030,memory=http://t10-memory:18250,sandbox=http://t10-sandbox:18260
-      LIVEKIT_URL: ws://127.0.0.1:8890
-    ports:
-      - "127.0.0.1:28083:8083"
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8083/readyz"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-    depends_on:
-      ai-gateway-agent:
+      # Speech, when it goes through the gateway.
+      ai-gateway-llm:
         condition: service_healthy
-      agent-pi:
-        condition: service_healthy
-      t10-collab:
-        condition: service_healthy
-
   t10-console:
-    restart: unless-stopped
     image: ghcr.io/xiant10/t10-console:sha-519e8e1
+    restart: unless-stopped
     environment:
+      CONSOLE_LISTEN_ADDR: :8086
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/console?sslmode=disable
-      CONSOLE_LISTEN_ADDR: ":8086"
       AUTH_ISSUER: http://localhost:28081
       AUTH_URL: http://auth-server:8081
       CONSOLE_PUBLIC_URL: http://127.0.0.1:28020
@@ -610,20 +502,12 @@ services:
       t10-agent-control:
         condition: service_healthy
       # Its Fleet page needs the first routes; waiting on the one-shot also lets
-      # `up --wait` treat its exit as done.
+      # up --wait treat its exit as done.
       agent-routes:
         condition: service_completed_successfully
-
 volumes:
-  postgres-data:
-  agent-data:
-  agents-volume:
-  agent-ti-data:
-  gateway-data:
-  sandbox-data:
-
-networks:
-  # Sandboxes with internet access join this, and reach only the egress proxy.
-  sandbox-egress:
-    name: t10-sandbox-egress
-    internal: true
+  postgres-data: {}
+  agent-data: {}
+  gateway-data: {}
+  agents-volume: {}
+  agent-ti-data: {}

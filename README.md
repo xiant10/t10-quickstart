@@ -149,7 +149,7 @@ docker compose down -v     # Deletes everything
 
 ### Run everything
 
-To run every platform component, with `ai-gateway`, `agent-ti`, the console, knowledge, automations and live calls, use `compose.all.yml`:
+To run the whole platform, with `ai-gateway`, `agent-ti`, the console, knowledge, memory, automations and live calls, use `compose.all.yml`:
 
 ```sh
 docker compose -f compose.all.yml up -d --wait
@@ -163,17 +163,36 @@ Then, signed in as the administrator:
 2. **Ask your documents.** Upload one under **Knowledge**, start a conversation with **Ti Assistant** and ask about it.
 3. **Look behind the reply.** Open **Model calls** in the console at <http://127.0.0.1:28020>.
 
-The light stack leaves out the following, and the full stack adds them:
+The full stack runs every module but workspaces (`sandbox`), which you add by choice: see below.
 
-| Not in the light stack | What it adds |
+### Choose what runs
+
+Both Compose files are written by [t10-deploy](https://github.com/xiant10/t10-deploy) from `t10.light.yaml` and `t10.all.yaml`. To run your own choice of modules, write a `t10.yaml` and let `./t10` check it, write it and start it. `./t10` runs t10-deploy from its image, so you need nothing but Docker.
+
+```sh
+cp t10.example.yaml t10.yaml   # turn modules on or off
+./t10 plan                     # what would run and why; starts nothing
+./t10 up                       # writes .t10/compose.yml and starts it
+```
+
+A module that needs another turns it on, and `plan` says why: `ti` brings `gateway`. Keys stay in `.env`, written `${NAME}` in the config. Manage the stack as usual with `docker compose -f .t10/compose.yml ...`.
+
+| Module | What it adds |
 | --- | --- |
-| `agent-ti`, `t10-agent-control` and `t10-automations` | Agent teammates, per-tenant agent settings and model keys, and work that runs on a schedule or an event |
-| `t10-knowledge` | Document upload and search |
-| `t10-sandbox` | A workspace for each conversation with Ti, where it writes files and runs code in a sandbox container. The files show under **Files** beside the chat. It drives your machine's Docker through its socket, which is root on that machine, so run it only on your own machine. Internet access from workspaces is off; `T10_WORKSPACE_NETWORK=allowlist` or `public` lets a tenant admin turn it on per agent in **Customize**. Sandboxes aren't Compose's own containers, so `down` leaves running ones: `docker rm -f $(docker ps -q --filter label=t10.sandbox/managed=true)` |
-| `t10-console` | The platform console |
-| LiveKit and a voice worker | Live calls. The **Call** button in `workbench` doesn't work in the light stack |
-| `ai-gateway` | Voice messages, several replicas, model aliases, provider fallback, quotas and model-call audit |
-| Other MCP servers (such as weather) | Additional domain tools. The light stack wires up `t10-collab` for task management |
+| `core` | Always on: workbench, sign-in, tasks and the Pi Assistant |
+| `gateway` | `ai-gateway`: voice messages, model aliases, provider fallback, quotas and model-call audit |
+| `control` | `t10-agent-control`: per-tenant agent settings and model keys, agent teammates, routes that change without a deploy |
+| `ti` | `agent-ti`: the Ti Assistant and agent teammates |
+| `knowledge` | `t10-knowledge`: document upload and search |
+| `memory` | `t10-memory`: what each person's, team's and the company's assistants remember |
+| `automations` | `t10-automations`: work that runs on a schedule or an event, and what wakes agent teammates |
+| `voice` | LiveKit and a voice worker: live calls. The **Call** button doesn't work without it |
+| `console` | `t10-console`: the platform console |
+| `sandbox` | `t10-sandbox`: a workspace for each conversation with Ti, where it writes files and runs code in a sandbox container. It drives your machine's Docker through its socket, which is root on that machine, so it needs `acknowledge: docker-socket`; run it only on your own machine. Internet access from workspaces is off unless `network: allowlist` or `public`. Sandboxes aren't Compose's own containers, so `down` leaves running ones: `docker rm -f $(docker ps -q --filter label=t10.sandbox/managed=true)` |
+| `tools` | `ai-gateway-tools`: tenant connectors, tool policy and the tool audit |
+| `external-agents` | Coding agents outside t10 as teammates that take tasks |
+
+Every setting is in t10-deploy's [docs/modules.md](https://github.com/xiant10/t10-deploy/blob/main/docs/modules.md).
 
 ---
 
@@ -346,7 +365,7 @@ curl -fsS http://127.0.0.1:28081/v1/token \
 
 ## Check it without a model key
 
-`check.sh` starts a separate copy with a scripted model, sends one turn and one tool call, checks that no identity header reached the model, and removes that copy. `DEV=1 ./check.sh` builds from sibling checkouts instead. Stop your own stack first if it is running, because both use the same ports:
+`check.sh` starts a separate copy with a scripted model, sends one turn and one tool call, checks that no identity header reached the model, and removes that copy. `./check.sh scripted/t10.gateway.yaml` does the same for any config, rendered with `./t10`, through `ai-gateway-agent`. `DEV=1 ./check.sh` builds the light stack from sibling checkouts instead. Stop your own stack first if it is running, because both use the same ports:
 
 ```sh
 docker compose stop

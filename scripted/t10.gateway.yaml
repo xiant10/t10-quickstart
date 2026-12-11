@@ -1,0 +1,9 @@
+# What check.sh tests through the gateway: Pi and Ti behind ai-gateway-agent and
+# ai-gateway-llm, with routes from control, and the scripted model behind them.
+name: t10-quickstart-check
+target: compose
+release: v2026.12.10.4
+modules:
+  gateway: on
+  control: on
+  ti: on

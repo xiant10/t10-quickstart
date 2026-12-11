@@ -1,0 +1,69 @@
+#!/bin/sh
+# t10: choose what a t10 deployment runs in a t10.yaml, then plan, render and
+# start it. Runs t10-deploy from its image, so this machine needs only Docker.
+#
+#   ./t10 plan   [t10.yaml]     what would run and why; starts nothing
+#   ./t10 render [t10.yaml]     writes .t10/compose.yml and the files beside it
+#   ./t10 up     [t10.yaml]     renders, then starts it on this machine
+#   ./t10 modules               every module, with its settings
+#
+# The container sees only the config's folder, the folder you're in and the
+# state folder (~/.t10), each at its own path. T10_DEPLOY_IMAGE runs another
+# image, such as one built from a t10-deploy checkout.
+set -eu
+
+image="${T10_DEPLOY_IMAGE:-ghcr.io/xiant10/t10-deploy:sha-f4d8c10}"
+
+cmd="${1:-plan}"
+[ $# -gt 0 ] && shift
+
+# The config is the first argument that isn't a flag or a flag's value.
+config=t10.yaml
+confdir=""
+prev=""
+for a in "$@"; do
+	if [ -n "$prev" ]; then
+		[ "$prev" = "-f" ] && config="$a"
+		prev=""
+		continue
+	fi
+	case "$a" in
+	-f) prev=-f ;;
+	--out | --file | --state | --modules) prev="$a" ;;
+	-*) ;;
+	*) config="$a" ;;
+	esac
+done
+case "$cmd" in modules | help | version) ;; *)
+	[ -f "$config" ] || { echo "t10: no $config here; copy t10.example.yaml to t10.yaml and edit it" >&2; exit 2; }
+	confdir=$(cd "$(dirname "$config")" && pwd) ;;
+esac
+here=$(pwd)
+[ "$confdir" = "$here" ] && confdir=""
+state="${HOME}/.t10"
+mkdir -p "$state"
+chmod 700 "$state"
+
+# The environment, for ${NAME} in the config, less what belongs to this machine.
+envfile=$(mktemp)
+trap 'rm -f "$envfile"' EXIT
+env | grep -E '^[A-Za-z_][A-Za-z0-9_]*=' | grep -vE '^(PATH|HOME|PWD|OLDPWD|SHELL|USER|LOGNAME|TMPDIR|TERM|SHLVL|_)=' >"$envfile" || true
+
+run() {
+	docker run --rm -i \
+		-u "$(id -u):$(id -g)" \
+		-e HOME="$HOME" --env-file "$envfile" \
+		-v "$here:$here" ${confdir:+-v "$confdir:$confdir"} -v "$state:$state" \
+		-w "$here" "$image" "$@"
+}
+
+case "$cmd" in
+up)
+	out=$(run render --print-start "$@") || { printf '%s\n' "$out"; exit 1; }
+	printf '%s\n' "$out" | grep -v '^start: '
+	start=$(printf '%s\n' "$out" | sed -n 's/^start: //p')
+	[ -n "$start" ] || { echo "t10: render printed no start command" >&2; exit 1; }
+	sh -c "$start"
+	;;
+*) run "$cmd" "$@" ;;
+esac

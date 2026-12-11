@@ -1,0 +1,29 @@
+# Written by t10-deploy from the modules that are on. Edit the module files or
+# the config, not this file.
+clients:
+  - id: t10-mac-client
+    name: t10 for Mac
+    type: public
+    # Native clients listen on an ephemeral loopback port, so any port matches.
+    # Public, so scripts can sign in with the dev password grant.
+    redirect_uris: ['http://127.0.0.1/callback']
+    idle_ttl: 720h
+    absolute_ttl: 2160h
+  - id: t10-mobile
+    name: t10 mobile app
+    type: public
+    # The only client allowed to take a password itself.
+    direct_login: true
+    idle_ttl: 2160h
+  - id: t10-workbench
+    name: Workbench
+    type: confidential
+    tenant: required
+    redirect_uris: ["http://127.0.0.1:28083/auth/callback"]
+    secret_sha256: "3b2a1c8150447544142ed749be66a8a5cc8c4c25a0fb17e9b5e596313775cd11"
+    idle_ttl: 12h
+    absolute_ttl: 168h
+runtimes:
+  - name: agent-pi
+    actions: ['agent:use', 'work:read', 'work:propose', 'work:act', 'work:apply']
+    audiences: [agent-pi, t10-collab]

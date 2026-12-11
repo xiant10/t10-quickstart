@@ -1,0 +1,70 @@
+# Choose what your t10 runs. Copy this file to t10.yaml, turn modules on or
+# off, then:
+#   ./t10 plan     what would run and why; starts nothing
+#   ./t10 up       writes .t10/compose.yml and starts it
+#
+# Keys and other secrets never go in this file: write ${NAME} and set NAME in .env.
+# Every module and setting: https://github.com/xiant10/t10-deploy/blob/main/docs/modules.md
+name: my-t10
+target: compose
+release: v2026.12.10.4
+
+# Ports bind to 127.0.0.1 at 20000 plus each service's base port: workbench at 28083.
+# expose:
+#   compose: {bind: 127.0.0.1, port_offset: 20000}
+
+modules:
+  # core always runs: workbench, sign-in, tasks and the Pi Assistant. Its model
+  # comes from LLM_BASE_URL and LLM_API_KEY in .env.
+
+  # Model calls through one gateway that audits them, the fast and smart
+  # aliases, voice messages. Turned on by anything that needs it.
+  gateway: on
+
+  # Routing that changes with no deploy, tenant agent settings and model keys,
+  # agent teammates.
+  control: on
+
+  # The Ti Assistant and agent teammates (needs gateway).
+  ti: on
+
+  # Document upload and search. Word search needs nothing more.
+  knowledge: on
+  #   vectors: qdrant         # semantic search, with your own Qdrant:
+  #   qdrant_url: http://qdrant:6333
+  #   qdrant_api_key: ${QDRANT_API_KEY}
+  #   embedding_url: https://your-provider/v1
+  #   embedding_api_key: ${EMBEDDING_API_KEY}
+  #   embedding_provider_model: text-embedding-3-small
+  #   embedding_dimensions: 1536
+
+  # What each person's, team's and the company's assistants remember.
+  memory: on
+
+  # Scheduled and event-driven agent runs; what wakes agent teammates.
+  automations: on
+
+  # Live calls: LiveKit and a voice worker. Speech through OpenAI by default,
+  # with LLM_API_KEY, or set stt and tts to qwen and DASHSCOPE_API_KEY.
+  voice: off
+  # voice:
+  #   stt: openai
+  #   tts: openai
+
+  # The platform console, for platform administrators (needs control).
+  console: on
+
+  # Workspaces: a sandbox per Ti conversation, where it writes files and runs
+  # code. It drives this machine's Docker through its socket, which is root on
+  # the machine: run it only on your own.
+  sandbox: off
+  # sandbox:
+  #   acknowledge: docker-socket
+  #   network: "off"           # allowlist or public lets a tenant admin turn internet on per agent
+
+  # Tool calls through ai-gateway-tools: tenant connectors, tool policy, the tool audit.
+  tools: off
+
+  # Coding agents outside t10, under t10-runner, as teammates that take tasks
+  # (needs tools, automations and control).
+  external-agents: off

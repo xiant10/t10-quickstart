@@ -30,10 +30,10 @@
     "background_tasks",
     "tenant_config"
    ],
+   "tools_via_gateway": true,
    "replicas": {
     "agent-ti-0": "http://agent-ti:18120/agents/ti"
-   },
-   "tools_via_gateway": true
+   }
   }
  },
  "agents": {

@@ -1,14 +1,12 @@
-# The smallest t10 that works as an agent: a harness, an identity service, a tool
-# server and a web client. Local use only: dev mode and dev secrets, so every
-# port is published on loopback. See README.md.
-#
-# Each image is pinned by the commit it was built from, so these versions are
-# known to work together. compose.dev.yml builds them from checkouts instead.
+# Written by t10-deploy from t10.light.yaml: don't edit it, edit that file and run
+#   ./t10 render t10.light.yaml --out .
+# Target compose, mode local, release v2026.12.10.4.
+# Modules: core.
 name: t10-quickstart
-
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    restart: unless-stopped
     environment:
       POSTGRES_USER: t10
       POSTGRES_PASSWORD: quickstart-dev-password
@@ -19,13 +17,34 @@ services:
       timeout: 3s
       retries: 20
     volumes:
-      - ./config/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
       - postgres-data:/var/lib/postgresql/data
-
-  # One-shot: creates the sample user and the service accounts, then exits.
+  databases:
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/init-db.sql"]
+    environment:
+      PGHOST: postgres
+      PGUSER: t10
+      PGPASSWORD: quickstart-dev-password
+      PGDATABASE: auth
+    volumes:
+      - "./config/t10-quickstart/init-db.sql:/init-db.sql:ro"
+    depends_on:
+      postgres:
+        condition: service_healthy
   seed:
     image: ghcr.io/xiant10/auth-server:sha-d99b1ff
-    entrypoint: ["auth-setup"]
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        for i in $$(seq 1 30); do
+          if auth-setup; then
+            exit 0
+          fi
+          echo "auth-setup waiting for postgres... ($$i/30)"
+          sleep 1
+        done
+        exit 1
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/auth?sslmode=disable
       AUTHCTL_PASSWORD: change-me-enterprise-admin
@@ -35,29 +54,26 @@ services:
       AGENT_PI_SECRET: dev-only-agent-pi-service-secret-change-me
       T10_COLLAB_SECRET: dev-only-t10-collab-service-secret-change-me
     depends_on:
-      postgres:
-        condition: service_healthy
-
+      databases:
+        condition: service_completed_successfully
   auth-server:
     image: ghcr.io/xiant10/auth-server:sha-d99b1ff
+    restart: unless-stopped
     environment:
       AUTH_DEV_MODE: "true"
       AUTH_PUBLIC_URL: http://localhost:28081
       # Where auth-server's /admin sends a tenant admin.
       AUTH_WORKBENCH_URL: http://127.0.0.1:28083
-      # One language for everyone, such as T10_LANGUAGES=zh-Hans; unset offers all.
+      # One language for everyone, such as zh-Hans; empty offers all.
       AUTH_LANGUAGES: ${T10_LANGUAGES:-}
-      # Partner sign-in (T10_PARTNERS=on), and a fake OIDC provider to try it with (T10_FAKE_OIDC=on).
+      # Partner sign-in, and a fake OIDC provider to try it with.
       AUTH_PARTNERS: ${T10_PARTNERS:-}
       AUTH_FAKE_OIDC: ${T10_FAKE_OIDC:-}
       AUTH_TOTP_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/auth?sslmode=disable
-      # Required by the server. Calls aren't part of this stack.
-      LIVEKIT_URL: ws://localhost:8890
-      LIVEKIT_API_KEY: devkey
-      LIVEKIT_API_SECRET: change-me-to-a-32-plus-character-secret
+      AUTH_TRUST_PROXY: "false"
     volumes:
-      - ./config/clients.yaml:/etc/t10-auth/clients.yaml:ro
+      - "./config/t10-quickstart/clients.yaml:/etc/t10-auth/clients.yaml:ro"
     ports:
       - "127.0.0.1:28081:8081"
     healthcheck:
@@ -68,9 +84,9 @@ services:
     depends_on:
       seed:
         condition: service_completed_successfully
-
   t10-collab:
     image: ghcr.io/xiant10/t10-collab:sha-c55c19e
+    restart: unless-stopped
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/collab?sslmode=disable
       AUTH_ISSUER: http://localhost:28081
@@ -86,13 +102,11 @@ services:
     depends_on:
       auth-server:
         condition: service_healthy
-
   agent-pi:
     image: ghcr.io/xiant10/agent-pi:sha-071321b
+    restart: unless-stopped
     environment:
-      PORT: "9800"
       AGENT_CONFIG: /app/apps/assistant/config/agent.json
-      AGENT_INSTANCE_ID: quickstart-0
       AUTH_KIND: jwt
       JWT_JWKS_URL: http://auth-server:8081/.well-known/jwks.json
       JWT_ISSUER: http://localhost:28081
@@ -101,17 +115,22 @@ services:
       AUTH_URL: http://auth-server:8081
       AUTH_CLIENT_ID: agent-pi
       AUTH_CLIENT_SECRET: dev-only-agent-pi-service-secret-change-me
-      # Grants let a run call tools as the person who asked.
+      # Grants let a run call tools as the person who asked: built from the MCP
+      # servers this harness uses that are on.
       GRANT_ACTIONS: agent:use,work:read,work:propose,work:act,work:apply
       GRANT_AUDIENCES: agent-pi,t10-collab
       COLLAB_MCP_URL: http://t10-collab:8082/mcp
+      MODULES_MCP_URL: ""
+      TOOL_GATEWAY_URL: ""
       # A provider directly, so no user or tenant ID leaves with a model call.
       LLM_IDENTITY_HEADERS: none
-      LLM_BASE_URL: "${LLM_BASE_URL:?copy .env.example to .env and set it}"
-      LLM_API_KEY: "${LLM_API_KEY:?copy .env.example to .env and set it}"
-      LLM_API: "${LLM_API:-chat-completions}"
-      FAST_MODEL_ID: "${FAST_MODEL_ID:-gpt-4o-mini}"
-      SMART_MODEL_ID: "${SMART_MODEL_ID:-gpt-4o}"
+      LLM_BASE_URL: ${LLM_BASE_URL:?copy .env.example to .env and set it}
+      LLM_API_KEY: ${LLM_API_KEY:?copy .env.example to .env and set it}
+      LLM_API: ${LLM_API:-chat-completions}
+      FAST_MODEL_ID: ${FAST_MODEL_ID:-gpt-4o-mini}
+      SMART_MODEL_ID: ${SMART_MODEL_ID:-gpt-4o}
+      PORT: "9800"
+      AGENT_INSTANCE_ID: quickstart-0
     volumes:
       - agent-data:/data
     extra_hosts:
@@ -126,9 +145,9 @@ services:
     depends_on:
       t10-collab:
         condition: service_healthy
-
   workbench:
     image: ghcr.io/xiant10/workbench:sha-07fe21f
+    restart: unless-stopped
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
       AUTH_PUBLIC_URL: http://localhost:28081
@@ -136,12 +155,10 @@ services:
       AUTH_CLIENT_SECRET: dev-only-t10-workbench-client-secret-change-me
       WORKBENCH_PUBLIC_URL: http://127.0.0.1:28083
       WORKBENCH_SESSION_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-      # Where the workbench sends the agent's calls, <agent>=url. The light stack has no
-      # ai-gateway-agent, so it names the harness directly: chat works, voice messages don't.
-      # compose.all.yml points it at ai-gateway-agent instead.
+      # Where the workbench sends each agent's calls, <agent>=url: each harness
+      # here, or ai-gateway-agent when the gateway is on.
       AGENT_URLS: assistant=http://agent-pi:9800
       MODULE_URLS: collab=http://t10-collab:8082
-      LIVEKIT_URL: ws://localhost:8890
     ports:
       - "127.0.0.1:28083:8083"
     healthcheck:
@@ -152,7 +169,8 @@ services:
     depends_on:
       agent-pi:
         condition: service_healthy
-
+      t10-collab:
+        condition: service_healthy
 volumes:
-  postgres-data:
-  agent-data:
+  postgres-data: {}
+  agent-data: {}
