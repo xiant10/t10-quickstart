@@ -1,6 +1,6 @@
 # Written by t10-deploy from t10.all.yaml: don't edit it, edit that file and run
 #   ./t10 render t10.all.yaml --out . --file compose.all.yml
-# Target compose, mode local, release v2026.12.11.1.
+# Target compose, mode local, release v2026.12.11.2.
 # Modules: core, gateway, control, ti, knowledge, memory, automations, voice, console.
 name: t10-all
 services:
@@ -313,7 +313,7 @@ services:
     volumes:
       - agents-volume:/target
   agent-ti:
-    image: ghcr.io/xiant10/agent-ti:sha-0adc128
+    image: ghcr.io/xiant10/agent-ti:sha-edee548
     restart: unless-stopped
     environment:
       DEFAULT_AGENT: ti
