@@ -1,69 +1,85 @@
 #!/bin/sh
 # t10: choose what a t10 deployment runs in a t10.yaml, then plan, render and
-# start it. Runs t10-deploy from its image, so this machine needs only Docker.
+# start it. This only finds t10-deploy, at the version in .t10-deploy-version, and
+# runs it; every command is t10-deploy's (./t10 help lists them):
 #
+#   ./t10 init                  write a commented t10.yaml
+#   ./t10 doctor                what to fix before starting
 #   ./t10 plan   [t10.yaml]     what would run and why; starts nothing
-#   ./t10 render [t10.yaml]     writes .t10/compose.yml and the files beside it
 #   ./t10 up     [t10.yaml]     renders, then starts it on this machine
-#   ./t10 modules               every module, with its settings
+#   ./t10 upgrade               what moving to a newer release changes
 #
-# The container sees only the config's folder, the folder you're in and the
-# state folder (~/.t10), each at its own path. T10_DEPLOY_IMAGE runs another
-# image, such as one built from a t10-deploy checkout.
+# The first run downloads that version's binary into ~/.t10/bin/<version>/ and
+# checks it against the release's checksums. T10_DEPLOY_IMAGE runs another
+# t10-deploy image instead (one built from a checkout, say); T10_DEPLOY_BIN runs
+# a binary you name.
 set -eu
 
-image="${T10_DEPLOY_IMAGE:-ghcr.io/xiant10/t10-deploy:sha-f442a46}"
+here=$(cd "$(dirname "$0")" && pwd)
 
-cmd="${1:-plan}"
-[ $# -gt 0 ] && shift
+if [ -n "${T10_DEPLOY_BIN:-}" ]; then
+	exec "$T10_DEPLOY_BIN" "$@"
+fi
 
-# The config is the first argument that isn't a flag or a flag's value.
-config=t10.yaml
-confdir=""
-prev=""
-for a in "$@"; do
-	if [ -n "$prev" ]; then
-		[ "$prev" = "-f" ] && config="$a"
-		prev=""
-		continue
-	fi
-	case "$a" in
-	-f) prev=-f ;;
-	--out | --file | --state | --modules) prev="$a" ;;
-	-*) ;;
-	*) config="$a" ;;
+if [ -n "${T10_DEPLOY_IMAGE:-}" ]; then
+	# The image path: the container sees only the config's folder, this folder and
+	# the state folder (~/.t10), each at its own path.
+	image=$T10_DEPLOY_IMAGE
+	cmd="${1:-plan}"
+	[ $# -gt 0 ] && shift
+	config=t10.yaml
+	confdir=""
+	prev=""
+	for a in "$@"; do
+		if [ -n "$prev" ]; then
+			[ "$prev" = "-f" ] && config="$a"
+			prev=""
+			continue
+		fi
+		case "$a" in
+		-f) prev=-f ;;
+		--out | --file | --state | --modules | --profile | --target | --also | --to) prev="$a" ;;
+		-*) ;;
+		*) config="$a" ;;
+		esac
+	done
+	case "$cmd" in modules | help | version | schema) ;; *)
+		[ -f "$config" ] || { echo "t10: no $config here; ./t10 init writes one" >&2; exit 2; }
+		confdir=$(cd "$(dirname "$config")" && pwd) ;;
 	esac
-done
-case "$cmd" in modules | help | version) ;; *)
-	[ -f "$config" ] || { echo "t10: no $config here; copy t10.example.yaml to t10.yaml and edit it" >&2; exit 2; }
-	confdir=$(cd "$(dirname "$config")" && pwd) ;;
-esac
-here=$(pwd)
-[ "$confdir" = "$here" ] && confdir=""
-state="${HOME}/.t10"
-mkdir -p "$state"
-chmod 700 "$state"
+	cwd=$(pwd)
+	[ "$confdir" = "$cwd" ] && confdir=""
+	state="${HOME}/.t10"
+	mkdir -p "$state"
+	chmod 700 "$state"
+	envfile=$(mktemp)
+	trap 'rm -f "$envfile"' EXIT
+	env | grep -E '^[A-Za-z_][A-Za-z0-9_]*=' | grep -vE '^(PATH|HOME|PWD|OLDPWD|SHELL|USER|LOGNAME|TMPDIR|TERM|SHLVL|_)=' >"$envfile" || true
+	run() {
+		docker run --rm -i -u "$(id -u):$(id -g)" -e HOME="$HOME" --env-file "$envfile" \
+			-v "$cwd:$cwd" ${confdir:+-v "$confdir:$confdir"} -v "$state:$state" -w "$cwd" "$image" "$@"
+	}
+	if [ "$cmd" = up ]; then
+		out=$(run render --print-start "$@") || { printf '%s\n' "$out"; exit 1; }
+		printf '%s\n' "$out" | grep -v '^start: '
+		start=$(printf '%s\n' "$out" | sed -n 's/^start: //p')
+		[ -n "$start" ] || { echo "t10: render printed no start command" >&2; exit 1; }
+		exec sh -c "$start"
+	fi
+	run "$cmd" "$@"
+	exit $?
+fi
 
-# The environment, for ${NAME} in the config, less what belongs to this machine.
-envfile=$(mktemp)
-trap 'rm -f "$envfile"' EXIT
-env | grep -E '^[A-Za-z_][A-Za-z0-9_]*=' | grep -vE '^(PATH|HOME|PWD|OLDPWD|SHELL|USER|LOGNAME|TMPDIR|TERM|SHLVL|_)=' >"$envfile" || true
+version=${T10_DEPLOY_VERSION:-$(tr -d ' \n' < "$here/.t10-deploy-version")}
+[ -n "$version" ] || { echo "t10: $here/.t10-deploy-version is empty" >&2; exit 1; }
+bin="${HOME}/.t10/bin/$version/t10-deploy"
 
-run() {
-	docker run --rm -i \
-		-u "$(id -u):$(id -g)" \
-		-e HOME="$HOME" --env-file "$envfile" \
-		-v "$here:$here" ${confdir:+-v "$confdir:$confdir"} -v "$state:$state" \
-		-w "$here" "$image" "$@"
-}
-
-case "$cmd" in
-up)
-	out=$(run render --print-start "$@") || { printf '%s\n' "$out"; exit 1; }
-	printf '%s\n' "$out" | grep -v '^start: '
-	start=$(printf '%s\n' "$out" | sed -n 's/^start: //p')
-	[ -n "$start" ] || { echo "t10: render printed no start command" >&2; exit 1; }
-	sh -c "$start"
-	;;
-*) run "$cmd" "$@" ;;
-esac
+if [ ! -x "$bin" ]; then
+	base=${T10_DEPLOY_BASE_URL:-https://github.com/xiant10/t10-deploy/releases/download/$version}
+	echo "t10: fetching t10-deploy $version" >&2
+	installer=$(mktemp)
+	trap 'rm -f "$installer"' EXIT
+	curl -fsSL -o "$installer" "$base/install.sh" || { echo "t10: couldn't download $base/install.sh" >&2; exit 1; }
+	T10_DEPLOY_BASE_URL=$base sh "$installer" --version "$version" --dir "${HOME}/.t10/bin/$version" >&2
+fi
+exec "$bin" "$@"

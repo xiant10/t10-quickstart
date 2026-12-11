@@ -4,8 +4,10 @@
 # stop yours first.
 #
 # compose.yml and compose.all.yml are rendered from t10.light.yaml and
-# t10.all.yaml by ./t10, which runs t10-deploy's image (T10_DEPLOY_IMAGE for
-# another). Edit the configs, then make render.
+# t10.all.yaml by ./t10, which runs the t10-deploy version in .t10-deploy-version,
+# downloaded on first use (T10_DEPLOY_IMAGE or T10_DEPLOY_BIN for another).
+# Edit the configs, then make render. fresh also proves ./t10 works with only
+# Docker on the machine: no Go, and no t10-deploy image.
 
 .PHONY: lint render fresh test ci
 

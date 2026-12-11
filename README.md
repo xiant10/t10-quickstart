@@ -167,15 +167,19 @@ The full stack runs every module but workspaces (`sandbox`), which you add by ch
 
 ### Choose what runs
 
-Both Compose files are written by [t10-deploy](https://github.com/xiant10/t10-deploy) from `t10.light.yaml` and `t10.all.yaml`. To run your own choice of modules, write a `t10.yaml` and let `./t10` check it, write it and start it. `./t10` runs t10-deploy from its image, so you need nothing but Docker.
+Both Compose files are written by [t10-deploy](https://github.com/xiant10/t10-deploy) from `t10.light.yaml` and `t10.all.yaml`. To run your own choice of modules, let `./t10` write a `t10.yaml` for you, then check it, write it and start it. `./t10` downloads t10-deploy once (the version in `.t10-deploy-version`, checked against its checksums) into `~/.t10/bin/`, so you need nothing but Docker: no Go, no build.
 
 ```sh
-cp t10.example.yaml t10.yaml   # turn modules on or off
+./t10 init                     # asks a few questions, writes a commented t10.yaml
+                               # (or: cp t10.example.yaml t10.yaml, and turn modules on or off)
+./t10 doctor                   # Docker, ports, keys, disk: what to fix first
 ./t10 plan                     # what would run and why; starts nothing
 ./t10 up                       # writes .t10/compose.yml and starts it
+./t10 status                   # what is running; ./t10 logs agent-ti; ./t10 down
+./t10 upgrade                  # what moving to a newer release would change
 ```
 
-A module that needs another turns it on, and `plan` says why: `ti` brings `gateway`. Keys stay in `.env`, written `${NAME}` in the config. Manage the stack as usual with `docker compose -f .t10/compose.yml ...`.
+A module that needs another turns it on, and `plan` says why: `ti` brings `gateway`. Keys stay in `.env`, written `${NAME}` in the config. `./t10 down`, `status` and `logs` manage the stack, and `docker compose -f .t10/compose.yml ...` works as on any Compose file. [t10-deploy's `docs/commands.md`](https://github.com/xiant10/t10-deploy/blob/main/docs/commands.md) lists every command; `T10_DEPLOY_IMAGE` runs a t10-deploy image instead of the binary.
 
 | Module | What it adds |
 | --- | --- |
