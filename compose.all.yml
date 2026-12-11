@@ -337,12 +337,12 @@ services:
   # Pulls the sandbox image with this host's registry login, which t10-sandbox's
   # own pull doesn't have, then exits.
   sandbox-runtime:
-    image: ghcr.io/xiant10/t10-sandbox-runtime:sha-8747f54
+    image: ghcr.io/xiant10/t10-sandbox-runtime:sha-5422bc1
     command: ["true"]
 
   t10-sandbox:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-sandbox:sha-8747f54
+    image: ghcr.io/xiant10/t10-sandbox:sha-5422bc1
     # The Docker socket's group, so the non-root service can use it: 0 on
     # Docker Desktop, the docker group's id (getent group docker) on Linux.
     group_add: ["${DOCKER_GID:-0}"]
@@ -355,7 +355,7 @@ services:
       AGENT_CONTROL_URL: http://t10-agent-control:8085
       AGENT_CONTROL_CACHE: /data/control-workspace.json
       SANDBOX_DRIVER: docker
-      SANDBOX_IMAGE: ghcr.io/xiant10/t10-sandbox-runtime:sha-8747f54
+      SANDBOX_IMAGE: ghcr.io/xiant10/t10-sandbox-runtime:sha-5422bc1
       SANDBOX_DOCKER_NETWORK: t10-sandbox-egress
       SANDBOX_EGRESS_PROXY: http://t10-sandbox-egress:3128
       SANDBOX_BLOB_DIR: /data/snapshots
@@ -379,7 +379,7 @@ services:
   # proxy on an internal network that sandboxes with access join.
   t10-sandbox-egress:
     restart: unless-stopped
-    image: ghcr.io/xiant10/t10-sandbox:sha-8747f54
+    image: ghcr.io/xiant10/t10-sandbox:sha-5422bc1
     environment:
       SANDBOX_ROLE: egress
       SANDBOX_LISTEN_ADDR: ":18261"
