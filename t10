@@ -12,7 +12,7 @@
 # image, such as one built from a t10-deploy checkout.
 set -eu
 
-image="${T10_DEPLOY_IMAGE:-ghcr.io/xiant10/t10-deploy:sha-f4d8c10}"
+image="${T10_DEPLOY_IMAGE:-ghcr.io/xiant10/t10-deploy:sha-34153be}"
 
 cmd="${1:-plan}"
 [ $# -gt 0 ] && shift

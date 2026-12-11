@@ -4,7 +4,7 @@
 #   ./t10 render t10.all.yaml --out . --file compose.all.yml
 name: t10-all
 target: compose
-release: v2026.12.10.4
+release: v2026.12.10.5
 modules:
   gateway: on
   control: on
