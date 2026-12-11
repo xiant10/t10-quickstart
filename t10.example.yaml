@@ -7,7 +7,7 @@
 # Every module and setting: https://github.com/xiant10/t10-deploy/blob/main/docs/modules.md
 name: my-t10
 target: compose
-release: v2026.12.10.5
+release: v2026.12.11
 
 # Ports bind to 127.0.0.1 at 20000 plus each service's base port: workbench at 28083.
 # expose:

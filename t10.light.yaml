@@ -3,4 +3,4 @@
 #   ./t10 render t10.light.yaml --out . --file compose.yml
 name: t10-quickstart
 target: compose
-release: v2026.12.10.5
+release: v2026.12.11

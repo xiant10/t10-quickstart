@@ -1,6 +1,6 @@
 # Written by t10-deploy from t10.all.yaml: don't edit it, edit that file and run
 #   ./t10 render t10.all.yaml --out . --file compose.all.yml
-# Target compose, mode local, release v2026.12.10.5.
+# Target compose, mode local, release v2026.12.11.
 # Modules: core, gateway, control, ti, knowledge, memory, automations, voice, console.
 name: t10-all
 services:
@@ -167,7 +167,7 @@ services:
       ai-gateway-llm:
         condition: service_healthy
   workbench:
-    image: ghcr.io/xiant10/workbench:sha-07fe21f
+    image: ghcr.io/xiant10/workbench:sha-68ed69d
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
@@ -309,11 +309,11 @@ services:
       t10-agent-control:
         condition: service_healthy
   t10-agents:
-    image: ghcr.io/xiant10/t10-agents:sha-23c0a50
+    image: ghcr.io/xiant10/t10-agents:sha-e296f5e
     volumes:
       - agents-volume:/target
   agent-ti:
-    image: ghcr.io/xiant10/agent-ti:sha-ada255a
+    image: ghcr.io/xiant10/agent-ti:sha-b35d04e
     restart: unless-stopped
     environment:
       DEFAULT_AGENT: ti

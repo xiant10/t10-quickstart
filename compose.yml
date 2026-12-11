@@ -1,6 +1,6 @@
 # Written by t10-deploy from t10.light.yaml: don't edit it, edit that file and run
 #   ./t10 render t10.light.yaml --out .
-# Target compose, mode local, release v2026.12.10.5.
+# Target compose, mode local, release v2026.12.11.
 # Modules: core.
 name: t10-quickstart
 services:
@@ -146,7 +146,7 @@ services:
       t10-collab:
         condition: service_healthy
   workbench:
-    image: ghcr.io/xiant10/workbench:sha-07fe21f
+    image: ghcr.io/xiant10/workbench:sha-68ed69d
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://t10:quickstart-dev-password@postgres:5432/workbench?sslmode=disable
