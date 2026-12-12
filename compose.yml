@@ -1,6 +1,6 @@
 # Written by t10-deploy from t10.light.yaml: don't edit it, edit that file and run
 #   ./t10 render t10.light.yaml --out .
-# Target compose, mode local, release v2026.12.11.3.
+# Target compose, mode local, release v2026.12.11.4.
 # Modules: core.
 name: t10-quickstart
 services:

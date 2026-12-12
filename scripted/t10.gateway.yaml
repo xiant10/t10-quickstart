@@ -2,7 +2,7 @@
 # ai-gateway-llm, with routes from control, and the scripted model behind them.
 name: t10-quickstart-check
 target: compose
-release: v2026.12.11.3
+release: v2026.12.11.4
 modules:
   gateway: on
   control: on
